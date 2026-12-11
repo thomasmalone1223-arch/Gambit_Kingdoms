@@ -1,0 +1,231 @@
+/* ============================================================
+   Chessboard
+   ============================================================ */
+
+.chessboard {
+  --sq-light: #f0d9b5;
+  --sq-dark: #b58863;
+  --sq-coord-light: #b58863;
+  --sq-coord-dark: #f0d9b5;
+  --sq-highlight: rgba(255, 213, 79, 0.5);
+  --sq-select: rgba(110, 231, 183, 0.45);
+  --sq-check: rgba(248, 86, 86, 0.75);
+  --sq-hint: rgba(20, 30, 30, 0.24);
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 10px;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  box-shadow: 0 26px 55px -26px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.07);
+  isolation: isolate;
+  background: var(--sq-light);
+}
+.chessboard[data-board-theme="green"] { --sq-light: #eef1d5; --sq-dark: #7d9b63; --sq-coord-light: #5f7a49; --sq-coord-dark: #eef1d5; }
+.chessboard[data-board-theme="blue"] { --sq-light: #e3e8ec; --sq-dark: #8296a8; --sq-coord-light: #63788b; --sq-coord-dark: #f2f6f9; }
+.chessboard[data-board-theme="slate"] { --sq-light: #c8d1da; --sq-dark: #5b6d82; --sq-coord-light: #4a5c70; --sq-coord-dark: #e8eff7; --sq-highlight: rgba(255, 214, 112, 0.55); }
+.chessboard[data-board-theme="emerald"] { --sq-light: #e9ecdf; --sq-dark: #5e7c6a; --sq-coord-light: #47614f; --sq-coord-dark: #eef2e6; }
+.chessboard[data-board-theme="rose"] { --sq-light: #f4e3e1; --sq-dark: #b07a7f; --sq-coord-light: #8c5a60; --sq-coord-dark: #fbf0ee; }
+
+.board-grid {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+}
+.square {
+  position: relative;
+  background: var(--sq-light);
+  touch-action: none;
+}
+.square.dark { background: var(--sq-dark); }
+.square .coord {
+  position: absolute;
+  font-size: clamp(7px, 1.15vmin, 10px);
+  font-weight: 800;
+  font-family: var(--mono);
+  opacity: 0.85;
+  pointer-events: none;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+.square .coord.file { right: 4px; bottom: 2px; }
+.square .coord.rank { left: 3px; top: 2px; }
+.square.light .coord { color: var(--sq-coord-light); }
+.square.dark .coord { color: var(--sq-coord-dark); }
+
+/* highlight overlays */
+.square::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+.square.last-move::before { background: var(--sq-highlight); opacity: 1; }
+.square.selected::before { background: var(--sq-select); opacity: 1; }
+
+.square.check::before {
+  opacity: 1;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 60, 60, 0.85) 0%, rgba(231, 46, 46, 0.48) 38%, transparent 72%);
+}
+.square.coach-highlight::before {
+  opacity: 1;
+  background: radial-gradient(circle at 50% 50%, rgba(229, 185, 111, 0.55), transparent 70%);
+}
+.square.coach-target::before {
+  opacity: 1;
+  box-shadow: inset 0 0 0 4px rgba(229, 185, 111, 0.65);
+  background: rgba(229, 185, 111, 0.15);
+}
+
+.board-grid .square.legal-target::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 26%;
+  height: 26%;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--sq-hint);
+  pointer-events: none;
+  animation: hintIn 0.15s ease both;
+}
+.board-grid .square.legal-target.occupied::after {
+  width: 82%;
+  height: 82%;
+  border-radius: 50%;
+  background: transparent;
+  border: 5px solid var(--sq-hint);
+  box-sizing: border-box;
+}
+@keyframes hintIn { from { opacity: 0; transform: translate(-50%, -50%) scale(0.6); } }
+
+.chessboard[data-interactive="true"] .square.movable { cursor: grab; }
+.chessboard[data-interactive="true"] .square.movable:active { cursor: grabbing; }
+.chessboard[data-interactive="true"] .square.legal-target { cursor: pointer; }
+.chessboard[data-interactive="true"] .square.legal-target:hover::after { background: rgba(20, 30, 30, 0.38); }
+.chessboard[data-interactive="true"] .square.legal-target.occupied:hover::after { border-color: rgba(20, 30, 30, 0.4); background: rgba(20,30,30,.08); }
+
+/* pieces */
+.board-pieces { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.piece {
+  position: absolute;
+  width: 12.5%;
+  height: 12.5%;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  will-change: left, top;
+  transition: left 0.17s cubic-bezier(0.22, 1, 0.36, 1), top 0.17s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease;
+  touch-action: none;
+  z-index: 2;
+}
+.chessboard.no-anim .piece { transition: none; }
+.piece img {
+  width: 92%;
+  height: 92%;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 2px rgba(20, 15, 5, 0.25));
+  transform: translateZ(0);
+}
+.piece.dragging { opacity: 0.28; }
+.piece:hover { z-index: 4; }
+.chessboard[data-interactive="true"] .piece.movable { cursor: grab; }
+.chessboard[data-interactive="true"] .piece.movable:active { cursor: grabbing; }
+.piece-capture { animation: captureFade 0.18s ease forwards; }
+@keyframes captureFade { to { opacity: 0; transform: scale(0.82); } }
+
+.drag-ghost {
+  position: fixed;
+  z-index: 400;
+  width: 11.5vmin;
+  height: 11.5vmin;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(1.06);
+  filter: drop-shadow(0 12px 14px rgba(0, 0, 0, 0.45));
+  opacity: 0.96;
+}
+.drag-ghost img { width: 100%; height: 100%; object-fit: contain; }
+
+/* arrows layer */
+.board-arrows {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+.board-arrows line { stroke-linecap: round; }
+.arrow-accent line { stroke: rgba(110, 231, 183, 0.85); }
+.arrow-accent polygon { fill: rgba(110, 231, 183, 0.85); }
+.arrow-gold line { stroke: rgba(240, 205, 148, 0.9); }
+.arrow-gold polygon { fill: rgba(240, 205, 148, 0.9); }
+.arrow-red line { stroke: rgba(248, 113, 113, 0.85); }
+.arrow-red polygon { fill: rgba(248, 113, 113, 0.85); }
+.arrow-blue line { stroke: rgba(103, 169, 255, 0.85); }
+.arrow-blue polygon { fill: rgba(103, 169, 255, 0.85); }
+
+/* promotion chooser */
+.board-promo {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  background: rgba(6, 10, 16, 0.62);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8%;
+  animation: fadeIn 0.14s ease;
+}
+.board-promo[hidden] { display: none; }
+.promo-card {
+  background: #18243a;
+  border: 1px solid #32465f;
+  border-radius: 14px;
+  padding: 12px;
+  box-shadow: 0 28px 60px -20px #000;
+  text-align: center;
+}
+.promo-card p { font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--text-faint); margin-bottom: 8px; font-weight: 700; }
+.promo-options { display: flex; gap: 7px; }
+.promo-btn {
+  width: 58px;
+  height: 58px;
+  border-radius: 10px;
+  border: 1px solid #2c3e56;
+  background: #111b2a;
+  display: grid;
+  place-items: center;
+  transition: border-color 0.14s, transform 0.14s, background 0.14s;
+}
+.promo-btn img { width: 46px; height: 46px; }
+.promo-btn:hover { border-color: var(--accent); transform: translateY(-2px); background: #16243a; }
+.promo-btn:focus-visible { outline: 2px solid var(--accent); }
+
+/* board wrapper/meta */
+.board-shell { display: flex; flex-direction: column; gap: 8px; }
+.board-caption { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 10.5px; color: var(--text-faint); padding: 0 2px; }
+.board-caption .board-caption-title { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.board-caption .board-caption-title svg { width: 12px; height: 12px; color: var(--gold); }
+
+/* mini board (analysis / library / dashboard) */
+.chessboard.mini { border-radius: 8px; box-shadow: 0 10px 24px -14px rgba(0,0,0,.9), 0 0 0 1px rgba(255,255,255,.06); }
+.chessboard.mini .board-arrows, .chessboard.mini .board-promo { display: none; }
+.chessboard.mini .piece img { filter: none; }
+.mini-wrap { width: 100%; max-width: 300px; }
+
+/* static board illustration */
+.board-static { pointer-events: none; }

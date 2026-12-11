@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en" data-board-theme="wood" data-piece-set="cburnett">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="GAMBIT Chess Academy — a premium chess campaign. Play Stockfish, follow the Journey, collect royal cosmetics and analyse every game.">
+  <meta name="theme-color" content="#0a0908">
+  <title>GAMBIT Chess Academy</title>
+  <link rel="icon" href="assets/pieces/cburnett/wN.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/board.css">
+  <link rel="stylesheet" href="css/openings.css">
+  <link rel="stylesheet" href="css/analysis.css">
+  <link rel="stylesheet" href="css/training.css">
+  <link rel="stylesheet" href="css/library.css">
+  <link rel="stylesheet" href="css/stats.css">
+  <link rel="stylesheet" href="css/teacher.css">
+  <link rel="stylesheet" href="css/obsidian.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+      <a class="brand" href="#/dashboard" aria-label="GAMBIT Chess Academy home">
+        <span class="brand-mark"><img src="assets/pieces/cburnett/wK.svg" alt="" width="26" height="26"></span>
+        <span class="brand-text"><strong>GAMBIT</strong><small>Chess Academy</small></span>
+      </a>
+
+      <nav class="nav">
+        <p class="nav-label">Train</p>
+        <a class="nav-link" href="#/dashboard" data-route="dashboard">
+          <span class="nav-icon" data-icon="grid"></span><span>Dashboard</span>
+        </a>
+        <a class="nav-link" href="#/play" data-route="play">
+          <span class="nav-icon" data-icon="swords"></span><span>Play</span>
+        </a>
+        <a class="nav-link" href="#/journey" data-route="journey">
+          <span class="nav-icon" data-icon="map"></span><span>Journey</span>
+        </a>
+        <a class="nav-link" href="#/openings" data-route="openings">
+          <span class="nav-icon" data-icon="book"></span><span>Openings</span>
+        </a>
+        <a class="nav-link" href="#/train" data-route="train">
+          <span class="nav-icon" data-icon="target"></span><span>Training</span>
+        </a>
+        <p class="nav-label">Improve</p>
+        <a class="nav-link" href="#/analysis" data-route="analysis">
+          <span class="nav-icon" data-icon="activity"></span><span>Game analysis</span>
+        </a>
+        <a class="nav-link" href="#/library" data-route="library">
+          <span class="nav-icon" data-icon="library"></span><span>Library</span>
+        </a>
+        <p class="nav-label">Progress</p>
+        <a class="nav-link" href="#/armory" data-route="armory">
+          <span class="nav-icon" data-icon="crown"></span><span>Armoury</span>
+        </a>
+        <a class="nav-link" href="#/stats" data-route="stats">
+          <span class="nav-icon" data-icon="chart"></span><span>Statistics</span>
+        </a>
+        <a class="nav-link" href="#/settings" data-route="settings">
+          <span class="nav-icon" data-icon="settings"></span><span>Settings</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="engine-card" id="sidebar-engine" data-state="loading" title="Chess engine status">
+          <span class="engine-dot"></span>
+          <div>
+            <strong id="sidebar-engine-name">Stockfish</strong>
+            <small id="sidebar-engine-detail">Starting engine…</small>
+          </div>
+        </div>
+        <p class="sidebar-note">Runs locally. Progress stays in this browser.</p>
+      </div>
+    </aside>
+
+    <div class="app-main">
+      <header class="topbar">
+        <button class="icon-btn menu-btn" id="menu-btn" aria-label="Open navigation" aria-expanded="false">
+          <span data-icon="menu"></span>
+        </button>
+        <div class="page-heading">
+          <h1 id="page-title">Dashboard</h1>
+          <p id="page-subtitle">Your training overview</p>
+        </div>
+        <div class="topbar-actions">
+          <span class="status-pill" id="engine-status" data-state="loading">
+            <span class="status-dot"></span><span id="engine-status-text">Engine starting…</span>
+          </span>
+          <a class="btn btn-primary btn-sm" href="#/play" id="quick-play-btn">
+            <span data-icon="play"></span><span class="btn-label">Play</span>
+          </a>
+        </div>
+      </header>
+
+      <main id="main" class="view-host" tabindex="-1"></main>
+    </div>
+  </div>
+
+  <nav class="mobile-nav" aria-label="Quick navigation">
+    <a href="#/dashboard" data-route="dashboard"><span data-icon="grid"></span><small>Home</small></a>
+    <a href="#/play" data-route="play"><span data-icon="swords"></span><small>Play</small></a>
+    <a href="#/journey" data-route="journey"><span data-icon="map"></span><small>Journey</small></a>
+    <a href="#/train" data-route="train"><span data-icon="target"></span><small>Train</small></a>
+    <a href="#/stats" data-route="stats"><span data-icon="chart"></span><small>Stats</small></a>
+  </nav>
+
+  <div class="toast-stack" id="toasts" aria-live="polite" aria-atomic="false"></div>
+  <div id="modal-root"></div>
+  <div class="scrim" id="scrim" hidden></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

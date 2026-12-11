@@ -1,0 +1,13 @@
+{
+  "name": "GAMBIT Chess Academy",
+  "short_name": "GAMBIT",
+  "description": "A premium chess campaign: play Stockfish on a 3D board, travel five regions, collect royal cosmetics and train with a real coach.",
+  "start_url": "./index.html#/dashboard",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#08090b",
+  "theme_color": "#08090b",
+  "icons": [
+    { "src": "assets/pieces/cburnett/wK.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

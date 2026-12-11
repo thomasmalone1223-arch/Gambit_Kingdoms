@@ -1,0 +1,16 @@
+{
+  "name": "gambit-chess-academy",
+  "version": "1.5.0",
+  "private": true,
+  "type": "module",
+  "description": "GAMBIT Chess Academy: a premium local-first chess campaign with a 3D board, Journey and Armoury.",
+  "scripts": {
+    "start": "node server.mjs",
+    "build:openings": "node scripts/build-openings.mjs",
+    "check": "node scripts/check.mjs"
+  },
+  "dependencies": {
+    "chess.js": "1.4.0",
+    "stockfish": "19.0.1"
+  }
+}
