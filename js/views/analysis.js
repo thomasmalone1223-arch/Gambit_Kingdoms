@@ -4,7 +4,7 @@ import { ChessBoard, createMiniBoard } from '../board.js';
 import { icon } from '../icons.js';
 import { openModal, toast, emptyState } from '../ui.js';
 import {
-  clamp, copyText, escapeHtml, fmtDate, pickTextFile, parseUci
+  clamp, copyText, escapeHtml, fmtDate, movesLabel, pickTextFile, parseUci
 } from '../utils.js';
 import {
   PRESETS, CLASS_META, METHOD_NOTE,
@@ -361,11 +361,12 @@ function savedGameRow(record) {
   const accuracy = analysis?.accuracyByColor?.[color]
     ?? (typeof analysis?.accuracy === 'number' ? analysis.accuracy : analysis?.accuracy?.overall);
   const partial = analysis && analysis.complete === false;
+  const moveCount = movesLabel(record.movesSan?.length || record.moveCount || 0);
   return `<button class="an-game-row" data-game-id="${esc(record.id || '')}" type="button">
     ${resultMarkHTML({ record, result: record.result, playerColor: record.playerColor })}
     <span class="an-game-main">
       <strong>${esc(gameLabel(record))}</strong>
-      <small>${esc(displayDate(record.date) || 'Date unknown')} · ${record.movesSan?.length || record.moveCount || '—'} moves${record.reason ? ` · ${esc(record.reason)}` : ''}</small>
+      <small>${esc(displayDate(record.date) || 'Date unknown')} · ${moveCount}${record.reason ? ` · ${esc(record.reason)}` : ''}</small>
     </span>
     <span class="an-game-meta">
       ${accuracy != null ? `<span class="an-game-acc">${accuracy}%</span><small>accuracy</small>` : '<span class="an-game-acc muted">—</span><small>not analysed</small>'}
@@ -380,7 +381,7 @@ function importedGameRow(game) {
     ${resultMarkHTML(game)}
     <span class="an-game-main">
       <strong>${esc(game.label)}</strong>
-      <small>${esc(displayDate(game.date) || 'Imported PGN')} · ${game.moveCount} moves · ${esc(resultText(game.result))}</small>
+      <small>${esc(displayDate(game.date) || 'Imported PGN')} · ${movesLabel(game.moveCount)} · ${esc(resultText(game.result))}</small>
     </span>
     <span class="an-game-meta"><span class="badge badge-info">Session</span></span>
     <span class="an-game-chev">${icon('chevron-right', { size: 16 })}</span>
@@ -459,7 +460,7 @@ function openGamePicker(games, errors = []) {
       <div class="an-saved-list">
         ${games.map((game, index) => `<button class="an-game-row" data-pick="${index}" type="button">
           ${resultMarkHTML(game)}
-          <span class="an-game-main"><strong>${esc(game.label)}</strong><small>${esc(displayDate(game.date) || 'No date')} · ${game.moveCount} moves · ${esc(resultText(game.result))}</small></span>
+          <span class="an-game-main"><strong>${esc(game.label)}</strong><small>${esc(displayDate(game.date) || 'No date')} · ${movesLabel(game.moveCount)} · ${esc(resultText(game.result))}</small></span>
           <span class="an-game-chev">${icon('chevron-right', { size: 16 })}</span>
         </button>`).join('')}
       </div>
@@ -614,7 +615,7 @@ function renderWorkspace() {
             ${resultMarkHTML(game)}
             <span>${esc(resultText(game.result))}</span>
             <span>·</span>
-            <span>${moves.length} moves</span>
+            <span>${movesLabel(moves.length)}</span>
             ${game.date ? `<span>·</span><span>${esc(displayDate(game.date))}</span>` : ''}
             <span>·</span><span>${esc(modeLabel(game))}</span>
             ${report ? `<span class="badge ${report.complete ? 'badge-accent' : 'badge-warn'}">${report.complete ? 'Analysed' : 'Partial'}</span>` : ''}
@@ -631,7 +632,7 @@ function renderWorkspace() {
         <span>${report ? `${esc(report.engine)} · depth ${report.depth ?? '—'}` : 'Stockfish 19 · analysis has not run yet'}</span>
         ${report?.fallback ? '<span class="badge badge-warn">Fallback engine · limited depth</span>' : ''}
         <span class="an-engine-spacer"></span>
-        <span class="tiny faint">${report ? `${report.assessedMoves ?? 0} of ${report.totalMoves ?? moves.length} moves assessed` : 'Runs in a Web Worker'}</span>
+        <span class="tiny faint">${report ? `${report.assessedMoves ?? 0} of ${report.totalMoves ?? moves.length} positions assessed` : 'Runs in a Web Worker'}</span>
       </div>
 
       <div class="card an-progress" id="an-progress" hidden>
@@ -764,10 +765,10 @@ function renderSummaryHTML() {
     </div>
     <div class="an-overall-row">
       <div><span>Overall accuracy</span><strong>${accuracyText(report.accuracy?.overall)}</strong></div>
-      <div><span>Moves assessed</span><strong>${report.assessedMoves ?? '—'} <small>/ ${report.totalMoves ?? game.moves.length}</small></strong></div>
+      <div><span>Positions assessed</span><strong>${report.assessedMoves ?? '—'} <small>/ ${report.totalMoves ?? game.moves.length}</small></strong></div>
       <div><span>Engine depth</span><strong>${report.depth ?? '—'}</strong></div>
     </div>
-    ${incomplete ? `<div class="an-warning">Partial analysis: ${report.assessedMoves ?? 0} of ${report.totalMoves ?? game.moves.length} moves were assessed. The figures below cover only those moves.${(report.errorCount || report.errors?.length) ? ` ${report.errorCount || report.errors.length} engine error${(report.errorCount || report.errors.length) === 1 ? '' : 's'} occurred.` : ''}</div>` : ''}
+    ${incomplete ? `<div class="an-warning">Partial analysis: ${report.assessedMoves ?? 0} of ${report.totalMoves ?? game.moves.length} positions were assessed. The figures below cover only those positions.${(report.errorCount || report.errors?.length) ? ` ${report.errorCount || report.errors.length} engine error${(report.errorCount || report.errors.length) === 1 ? '' : 's'} occurred.` : ''}</div>` : ''}
     ${report.fallback ? '<div class="an-warning">The built-in fallback engine was used. Its search is much shallower than Stockfish, so treat the report as a rough guide.</div>' : ''}
 
     <div class="an-section-title">Phase performance</div>

@@ -55,7 +55,7 @@ export default {
       <section class="card pad journey-note">
         <div>
           <h3>${icon('shield', { size: 15 })} Rules of the road</h3>
-          <p class="small muted">Encounters unlock in order. A cleared encounter stays open for replay, and your best star rank is kept. Boss oaths are checked from the move history and the final position, so a win that breaks the oath does not clear the chapter. Hints and takebacks cost a star. There are no timers, continues or purchases.</p>
+          <p class="small muted">Encounters unlock in order. A cleared encounter stays open for replay, and your best star rank is kept. Boss oaths and move limits are checked from the move history and the final position, so a win that misses a condition does not clear that encounter. Hints and takebacks cost a star. There are no timers, continues or purchases.</p>
         </div>
         <a class="btn btn-outline" href="#/armory">${icon('award', { size: 15 })} See what bosses unlock</a>
       </section>
@@ -163,7 +163,7 @@ function openBriefing(region, mission) {
           ${mission.noHints ? `<li>${icon('ban', { size: 15 })} Hints and takebacks are barred for this encounter.</li>` : ''}
         </ul>
       </div>
-      <p class="tiny faint">Stars: three for a clean win, two for a win with help, one for a win that breaks an oath. Only a win that meets every condition clears the chapter. Your game is still saved normally.</p>
+      <p class="tiny faint">Stars: three for a clean win, two for a win with help, one for a win that misses a condition. Only a win that meets every condition clears that encounter. Your game is still saved normally.</p>
     </div>`;
   openModal({
     title: mission.kind === 'boss' ? 'Boss encounter' : 'Mission briefing',

@@ -552,7 +552,7 @@ function buildRecommendations({ summary, phases, opening, missedChances, playerC
     recommendations.push(`Opening: ${opening.name}${opening.eco ? ` (${opening.eco})` : ''}. Compare your moves with the main line in the Opening explorer.`);
   }
   if (missedChances.length) {
-    recommendations.push(`${missedChances.length} stronger continuation${missedChances.length === 1 ? '' : 's'} were available. Study the positions below and find the forcing move before revealing the engine line.`);
+    recommendations.push(`${missedChances.length} stronger continuation${missedChances.length === 1 ? ' was' : 's were'} available. Study the positions below and find the forcing move before revealing the engine line.`);
   }
   if (!recommendations.length) {
     recommendations.push('No clear weaknesses were detected at this depth. Increase the depth and re-run to test your moves more strictly.');

@@ -59,6 +59,18 @@ export const fmtNumber = (n, digits = 0) =>
 
 export const fmtPercent = (value, digits = 0) => (Number.isFinite(value) ? `${fmtNumber(value, digits)}%` : '—');
 
+// Full chess moves from a ply count. One full move is two plies.
+export function fullMoves(plies) {
+  const value = Number(plies);
+  return Number.isFinite(value) && value > 0 ? Math.ceil(value / 2) : 0;
+}
+
+// Human label for a ply count: "1 move", "42 moves" or "— moves".
+export function movesLabel(plies) {
+  const count = fullMoves(plies);
+  return `${count || '—'} move${count === 1 ? '' : 's'}`;
+}
+
 export function fmtDuration(ms) {
   if (!Number.isFinite(ms) || ms < 0) return '—';
   const totalSeconds = Math.round(ms / 1000);

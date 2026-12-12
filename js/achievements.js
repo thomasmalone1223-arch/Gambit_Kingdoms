@@ -121,8 +121,8 @@ export const ACHIEVEMENTS = [
   }),
   achievement({
     id: 'first-win',
-    title: 'Checkmate',
-    description: 'Win your first game.',
+    title: 'First win',
+    description: 'Win your first game in any way.',
     category: 'Games',
     icon: 'trophy',
     metric: (app) => ({

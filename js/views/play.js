@@ -8,11 +8,11 @@ import { icon } from '../icons.js';
 import { playSound } from '../sound.js';
 import { openModal, toast, confirmDialog, promptDialog } from '../ui.js';
 import {
-  downloadFile, copyText, pickTextFile, fmtDuration, escapeHtml, opposite, turnName, fmtDate
+  downloadFile, copyText, pickTextFile, fmtDuration, movesLabel, escapeHtml, opposite, turnName, fmtDate
 } from '../utils.js';
 import { loadOpenings, findOpeningByMoves } from '../openings.js';
 import { playCheckmateCinematic, cancelCinematic } from '../cinematic.js';
-import { getMission, parseMissionHash, missionGoals, completeMission, isMissionUnlocked } from '../journey.js';
+import { getMission, parseMissionHash, missionGoals, completeMission, isMissionUnlocked, regionCleared } from '../journey.js';
 import { ensureCosmetics, boardThemeFor } from '../cosmetics.js';
 import { recordForGame, getProgression } from '../progression.js';
 import { evaluateAchievements } from '../achievements.js';
@@ -470,7 +470,6 @@ function saveGame(end, result) {
   try {
     const saved = recordGame(appRef, record);
     savedRecord = saved.game || record;
-    appRef.pendingAnalysisGameId = savedRecord.id;
     const analyseBtn = $('#analyse-btn');
     if (analyseBtn) analyseBtn.disabled = false;
     let allNew = saved.newAchievements || [];
@@ -503,7 +502,7 @@ function saveGame(end, result) {
 function showGameOver(end, result, achievements) {
   const youWin = result === 'win';
   const draw = result === 'draw';
-  const title = draw ? 'A draw' : youWin ? 'You win' : mode === 'local' ? `${turnName(end.winner)} wins` : 'Game over';
+  const title = draw ? 'A draw' : mode === 'local' ? `${turnName(end.winner)} wins` : youWin ? 'You win' : 'Game over';
   const subtitle = draw ? `Draw by ${end.reason.toLowerCase()}.` : `${turnName(end.winner)} wins by ${end.reason.toLowerCase()}.`;
   const body = `
     <div class="game-over-card">
@@ -512,7 +511,7 @@ function showGameOver(end, result, achievements) {
       <p class="lead" style="font-size:13px">${escapeHtml(subtitle)}</p>
       <div class="row" style="justify-content:center;margin-top:8px">
         <span class="chip">${icon('clock', { size: 13 })} <strong>${fmtDuration(Date.now() - startedAt)}</strong></span>
-        <span class="chip">${icon('move', { size: 13 })} <strong>${game.history().length}</strong> moves</span>
+        <span class="chip">${icon('move', { size: 13 })} <strong>${movesLabel(game.history().length)}</strong></span>
         ${mode === 'ai' ? `<span class="chip">${icon('cpu', { size: 13 })} <strong>${escapeHtml(getLevel(levelId).name)}</strong> · ≈${getLevel(levelId).elo}</span>` : ''}
       </div>
       ${matchReportMarkup(end, result)}
@@ -566,11 +565,14 @@ function matchReportMarkup(end, result) {
     .sort((a, b) => a - b)[0] ?? null;
   const blunderMove = firstBlunderPly ? history[firstBlunderPly - 1] : null;
   const xp = savedRecord ? recordForGame(savedRecord) : recordForGame({ result, levelElo: mode === 'ai' ? getLevel(levelId).elo : 800 });
+  const local = mode === 'local';
+  const subject = local ? 'White' : 'You';
+  const castleText = castled ? (local ? 'castled the king to safety' : 'castled your king to safety') : 'never castled';
 
   const observations = [];
-  if (currentOpening?.name) observations.push(`You opened with the ${currentOpening.name}.`);
-  if (captures) observations.push(`You made ${captures} capture${captures === 1 ? '' : 's'} and ${castled ? 'castled your king to safety' : 'never castled'}.`);
-  else observations.push(`You finished without a capture and ${castled ? 'castled your king to safety' : 'never castled'}.`);
+  if (currentOpening?.name) observations.push(`${subject} opened with the ${currentOpening.name}.`);
+  if (captures) observations.push(`${subject} made ${captures} capture${captures === 1 ? '' : 's'} and ${castleText}.`);
+  else observations.push(`${subject} finished without a capture and ${castleText}.`);
   if (blunderMove) {
     const number = Math.ceil(firstBlunderPly / 2);
     const label = blunderMove.color === 'w' ? `${number}.` : `${number}...`;
@@ -590,7 +592,7 @@ function matchReportMarkup(end, result) {
 
   const progression = getProgression(appRef);
   return `<div class="match-report">
-    <div class="match-report-head"><span>${icon('graduation-cap', { size: 13 })} Coach’s match report</span><span class="match-report-xp">+${xp} XP</span></div>
+    <div class="match-report-head"><span>${icon('graduation-cap', { size: 13 })} Coach’s match report${local ? ' · both sides' : ''}</span><span class="match-report-xp">+${xp} XP</span></div>
     <div class="match-report-grid">
       <div><strong>${best}</strong><span>best</span></div>
       <div><strong>${inaccuracies}</strong><span>inaccuracies</span></div>
@@ -1299,13 +1301,14 @@ function renderMissionBanner() {
 function showJourneyResult(end, result, report, achievements) {
   const complete = report.completed;
   const won = result === 'win';
-  const title = complete ? (report.firstClear ? 'Chapter cleared' : 'Encounter cleared') : won ? 'Win recorded — oath broken' : 'The chapter holds';
+  const chapterDone = Boolean(journey && regionCleared(appRef, journey.region) === journey.region.missions.length);
+  const title = complete ? (chapterDone ? 'Chapter cleared' : 'Encounter cleared') : won ? 'Win recorded — oath not met' : 'The encounter holds';
   const stars = complete ? Math.max(report.best || 0, report.stars || 0) : report.stars || 0;
   const body = `
     <div class="mission-result ${complete ? 'won' : won ? 'partial' : 'lost'}">
       <div class="mission-result-stars" aria-label="${stars} of 3 stars">${[0, 1, 2].map((i) => `<span class="${i < stars ? 'on' : ''}">★</span>`).join('')}</div>
       <h3>${escapeHtml(title)}</h3>
-      <p class="lead" style="font-size:13px">${complete ? (report.firstClear ? 'The chapter is sealed. Your stars and progress are saved.' : 'This encounter was already cleared. Your best star rank is kept.') : won ? 'You won the game, but the oath was broken. The chapter stays open.' : 'The opponent held the line. Nothing is lost: study the game and try again.'}</p>
+      <p class="lead" style="font-size:13px">${complete ? (report.firstClear ? (chapterDone ? 'Every encounter in this chapter is cleared. Your stars and progress are saved.' : 'The encounter is cleared. Your stars and progress are saved.') : 'This encounter was already cleared. Your best star rank is kept.') : won ? 'You won the game, but you did not meet every condition. The encounter stays open.' : 'The opponent held the line. Nothing is lost: study the game and try again.'}</p>
       ${complete && report.best > report.stars ? `<p class="tiny gold">Best kept: ${report.best} stars · this run: ${report.stars || 0}</p>` : ''}
       <ul class="mission-goal-list">
         ${report.goals.map((goal) => `<li class="${goal.met === true ? 'met' : 'missed'}">${goal.met === true ? icon('check-circle', { size: 15 }) : icon('x', { size: 15 })}<span>${escapeHtml(goal.label)}${goal.note ? ` <b>${escapeHtml(goal.note)}</b>` : ''}</span></li>`).join('')}
