@@ -1,4 +1,4 @@
-// Statistics engine for Chess Training Academy.
+// Statistics engine for GAMBIT Chess Academy.
 //
 // UI-independent: reads the persisted app state, writes finished game records and
 // derives every number from real data. No placeholder ratings or fake percentages.

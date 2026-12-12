@@ -1,0 +1,28 @@
+GAMBIT Chess Academy — version 1.00
+Copyright (c) 2026 thomasmalone1223-arch
+
+PUBLIC USE WITH CREDIT
+
+The original GAMBIT work may be used, copied and shared in public, including
+on a public website. Copying or spreading it without clear credit is not
+permitted.
+
+You must give clear credit to "GAMBIT Chess Academy" and its author,
+"thomasmalone1223-arch". A link to the original repository is welcome, but it
+is not required:
+
+https://github.com/thomasmalone1223-arch/Gambit_Kingdoms
+
+You may not claim the original code, design, writing or Royal Obsidian assets
+as your own, or remove this credit notice.
+
+No other permission is granted. This is not an open-source licence approved by
+the Open Source Initiative.
+
+THIRD-PARTY COMPONENTS
+
+This notice applies only to the original GAMBIT work. Chess.js, Stockfish,
+Three.js, Lichess data and piece artwork remain under their own licences. The
+full notices are in THIRD-PARTY-NOTICES.md and in the vendor, engine and data
+folders. Those licences take priority over this notice. The GPL-3.0 terms cover
+the Stockfish engine. The non-commercial terms cover the Staunty piece set.

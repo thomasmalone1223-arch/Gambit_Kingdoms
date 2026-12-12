@@ -1,6 +1,6 @@
-// Offline cache for the Chess Training Academy.
+// Offline cache for GAMBIT Chess Academy.
 // The app shell, chess library, engine, pieces and opening data are cached after first load.
-const VERSION = 'cta-v1.4.5';
+const VERSION = 'cta-v1.4.7';
 const SHELL = [
   './',
   './index.html',

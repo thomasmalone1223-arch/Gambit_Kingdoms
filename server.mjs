@@ -1,4 +1,4 @@
-// Minimal zero-dependency static server for the Chess Training Academy.
+// Minimal zero-dependency static server for GAMBIT Chess Academy.
 // Usage: npm start   (PORT=3000 by default)
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
@@ -70,5 +70,5 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`Chess Training Academy running at http://localhost:${PORT}`);
+  console.log(`GAMBIT Chess Academy running at http://localhost:${PORT}`);
 });

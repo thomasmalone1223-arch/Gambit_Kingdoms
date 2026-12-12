@@ -1,4 +1,4 @@
-// Chess Training Academy — learning library content.
+// GAMBIT Chess Academy — learning library content.
 // All positions, lines and games are validated with chess.js (see report).
 // Historical facts are kept to well-established details; no invented quotes.
 

@@ -141,6 +141,7 @@ export default {
           <section class="card pad">
             <h3 style="font-size:14px">${icon('info', { size: 15 })} About</h3>
             <p class="small muted" style="margin-top:6px">GAMBIT Chess Academy is a local-first study tool built with HTML, CSS and JavaScript. It is not affiliated with Chess.com or Lichess.</p>
+            <p class="tiny faint" style="margin-top:6px;line-height:1.6"><b class="gold">Version 1.00.</b> The original GAMBIT work is free to use and share in public with clear credit; do not copy or spread it without credit. Third-party components keep their own licences.</p>
             <dl class="about-list mt-2">
               <dt>Rules</dt><dd>chess.js 1.4.0 (BSD-2-Clause)</dd>
               <dt>Engine</dt><dd>Stockfish.js 19 lite single-threaded (GPL-3.0)</dd>

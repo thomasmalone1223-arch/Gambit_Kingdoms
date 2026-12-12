@@ -1,6 +1,8 @@
 # GAMBIT Chess Academy
 
-A premium, local-first chess campaign. Play Stockfish on a 3D Royal Obsidian board, travel five regions, earn regalia for your king and train with an honest engine-backed coach. No accounts, no build step and no invented ratings.
+**Version 1.00.** A premium, local-first chess campaign. Play Stockfish on a 3D Royal Obsidian board, travel five regions, earn regalia for your king and train with an honest engine-backed coach. No accounts, no build step and no invented ratings.
+
+The original GAMBIT work is free to use and share in public with clear credit. Do not copy or spread it without credit. Third-party components keep their own terms, including the GPL engine and the non-commercial Staunty artwork. See [LICENSE](LICENSE) and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## Run it
 
@@ -29,19 +31,29 @@ All original training systems are preserved: ten Stockfish strengths, two-player
 - Analysis accuracy needs the engine. Without it, a report is marked incomplete instead of filled with invented numbers.
 - Offline caching starts after the first visit on the local server.
 
+## Licence and credit
+
+GAMBIT Chess Academy v1.00 may be used, copied and shared in public, including on a public website, provided that clear credit is given to **GAMBIT Chess Academy** and **thomasmalone1223-arch**. A link back is welcome but not required. Do not present the original work as your own, or remove the credit. Copying or spreading it without this credit is not permitted.
+
+This is not an OSI open-source licence. Third-party code and data keep their own licences; this notice does not change them. The full texts and source links are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+The canonical public repository is <https://github.com/thomasmalone1223-arch/Gambit_Kingdoms>. Updates are committed on `main` and pushed there.
+
 ## Data and licences
 
 | Data / code | Source | Licence |
 | --- | --- | --- |
 | Chess rules | [chess.js](https://github.com/jhlywa/chess.js) 1.4.0 | BSD-2-Clause (`vendor/CHESSJS-LICENSE.txt`) |
 | Engine | [Stockfish.js](https://github.com/nmrugg/stockfish.js) 19.0.1, lite single | GPL-3.0 (`engine/STOCKFISH-LICENSE.txt`) |
-| 3D renderer | [Three.js](https://threejs.org) r170 | MIT |
+| 3D renderer | [Three.js](https://threejs.org) r170 | MIT (`vendor/THREE-LICENSE.txt`) |
 | Openings | [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) | CC0 1.0 |
 | Tactics | [Lichess puzzle database](https://database.lichess.org/#puzzles) | CC0 1.0 |
 | Piece artwork | [Lichess piece sets](https://github.com/lichess-org/lila/tree/master/public/piece) | Cburnett CC BY-SA 3.0; Staunty CC BY-NC-SA 4.0; Merida/Alpha CC BY-SA |
 | Optional online stats | [Lichess opening explorer API](https://explorer.lichess.ovh/) | Data from Lichess; attribution shown in the app |
 
 Royal Obsidian geometry and all cosmetic items are original work for this project.
+
+The complete third-party notices, including the full Three.js MIT text, Stockfish source link and Creative Commons links, are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). The custom GAMBIT licence applies only to the original work.
 
 ## Project layout
 
