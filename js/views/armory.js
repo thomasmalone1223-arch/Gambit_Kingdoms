@@ -92,7 +92,7 @@ export default {
       <section class="card pad armory-foot">
         <div>
           <h3>${icon('info', { size: 15 })} How collecting works</h3>
-          <p class="small muted">Every item unlocks from progress already saved in this browser: games, wins, analyses, tactics, endgame drills and journey bosses. There are no purchases, no loot boxes and no random drops. Equipped items save automatically and appear on the 3D board in Play.</p>
+          <p class="small muted">Every item unlocks from progress already saved in this browser: games, wins, analyses, tactics, endgame drills, levels, quest claims, season XP and journey bosses. There are no purchases, no loot boxes and no random drops. Equipped items save automatically and appear on the 3D board in Play.</p>
         </div>
         <a class="btn btn-gold" href="#/play">${icon('play', { size: 15 })} Take the set to the board</a>
       </section>

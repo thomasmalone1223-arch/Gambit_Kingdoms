@@ -1,4 +1,4 @@
-// Journey: a campaign map of five regions with sequential encounters and boss oaths.
+// Journey: a campaign map of six regions with sequential encounters and boss oaths.
 import { icon } from '../icons.js';
 import { escapeHtml } from '../utils.js';
 import { openModal } from '../ui.js';
@@ -24,12 +24,12 @@ export default {
       <section class="journey-hero">
         <div class="journey-hero-copy">
           <span class="eyebrow">${icon('compass', { size: 13 })} The long campaign</span>
-          <h2 class="display">Five regions.<br><em>One crown.</em></h2>
-          <p>Travel from a forgotten kingdom to the celestial hall. Each region has three encounters and a boss with its own oath. Bosses are not ordinary games with a grand name: their conditions are checked against your real moves.</p>
+          <h2 class="display">Six regions.<br><em>One crown.</em></h2>
+          <p>Travel from a forgotten kingdom to the celestial hall, then descend into the sealed Vault. Most chapters hold three encounters and a boss with its own oath. The Vault holds two bosses behind two trials. Every condition is checked against your real moves.</p>
           <div class="row">
             <span class="badge badge-gold">${summary.cleared} / ${summary.total} encounters</span>
             <span class="badge badge-outline">${summary.stars} / ${summary.maxStars} stars</span>
-            <span class="badge badge-outline">${summary.bosses} / 5 bosses</span>
+            <span class="badge badge-outline">${summary.bosses} / ${summary.bossesTotal} bosses</span>
           </div>
           <div class="journey-progress"><span style="width:${summary.percent}%"></span></div>
         </div>
@@ -38,6 +38,15 @@ export default {
           <span class="crest-spark s1"></span><span class="crest-spark s2"></span><span class="crest-spark s3"></span>
         </div>
       </section>
+
+      ${summary.campaignComplete ? `<div class="journey-campaign-banner complete">
+        ${icon('crown', { size: 19 })}<div><strong>The Crownless King has fallen.</strong><span>All ${summary.bossesTotal} bosses are cleared. The Vault Crown is yours.</span></div>
+        <a class="btn btn-sm btn-gold" href="#/armory">${icon('award', { size: 13 })} Claim your look</a>
+      </div>` : isRegionUnlocked(app, 5) ? `<div class="journey-campaign-banner">
+        ${icon('sparkles', { size: 18 })}<div><strong>The sealed Vault is open.</strong><span>Two new bosses wait below the celestial hall. Clear both to finish the campaign.</span></div>
+      </div>` : `<div class="journey-campaign-banner muted">
+        ${icon('lock', { size: 16 })}<div><strong>The Vault is still sealed.</strong><span>Clear the Astral Sovereign in Chapter V to open the lost chapter.</span></div>
+      </div>`}
 
       <div class="journey-regions">
         ${REGIONS.map((region, index) => regionMarkup(region, index, app)).join('')}
@@ -65,8 +74,7 @@ export default {
 function regionMarkup(region, index, app) {
   const unlocked = isRegionUnlocked(app, index);
   const cleared = regionCleared(app, region);
-  const boss = region.missions.find((mission) => mission.kind === 'boss');
-  const bossCleared = Boolean(entryFor(app, boss.id));
+  const bossCleared = region.missions.every((mission) => Boolean(entryFor(app, mission.id)));
   return `
     <article class="region-card ${unlocked ? '' : 'locked'} ${bossCleared ? 'cleared' : ''}" style="--region-surface:linear-gradient(145deg, ${region.palette[0]}, ${region.palette[1]}); --region-accent:${region.accent}">
       <div class="region-rail" aria-hidden="true"></div>
@@ -78,7 +86,7 @@ function regionMarkup(region, index, app) {
           <p>${escapeHtml(region.blurb)}</p>
           <div class="region-meta">
             <span>${icon('cpu', { size: 12 })} ${escapeHtml(region.levels)}</span>
-            <span>${icon('flag', { size: 12 })} ${cleared}/4 cleared</span>
+            <span>${icon('flag', { size: 12 })} ${cleared}/${region.missions.length} cleared</span>
             ${bossCleared ? `<span class="badge badge-gold">${icon('check', { size: 11 })} Chapter complete</span>` : ''}
           </div>
         </div>
@@ -91,7 +99,7 @@ function regionMarkup(region, index, app) {
 }
 
 function regionSigil(index) {
-  const names = ['wN', 'bK', 'bQ', 'bN', 'wQ'];
+  const names = ['wN', 'bK', 'bQ', 'bN', 'wQ', 'wK'];
   return `<img src="assets/pieces/cburnett/${names[index]}.svg" alt="">`;
 }
 

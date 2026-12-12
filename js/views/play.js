@@ -14,6 +14,16 @@ import { loadOpenings, findOpeningByMoves } from '../openings.js';
 import { playCheckmateCinematic, cancelCinematic } from '../cinematic.js';
 import { getMission, parseMissionHash, missionGoals, completeMission, isMissionUnlocked } from '../journey.js';
 import { ensureCosmetics, boardThemeFor } from '../cosmetics.js';
+import { recordForGame, getProgression } from '../progression.js';
+import { evaluateAchievements } from '../achievements.js';
+
+const TIME_CONTROLS = [
+  { id: 'none', label: 'No clock', short: 'Untimed', base: 0, increment: 0 },
+  { id: '5+3', label: '5 min + 3s', short: '5 + 3', base: 5 * 60000, increment: 3000 },
+  { id: '10+0', label: '10 min', short: '10 + 0', base: 10 * 60000, increment: 0 },
+  { id: '15+10', label: '15 min + 10s', short: '15 + 10', base: 15 * 60000, increment: 10000 }
+];
+const timeControlById = (id) => TIME_CONTROLS.find((item) => item.id === id) || TIME_CONTROLS[0];
 
 let appRef = null;
 let rootEl = null;
@@ -41,6 +51,8 @@ let boardTheme = 'wood';
 let pieceSet = 'cburnett';
 let journey = null;
 let journeyRun = { hints: 0, undos: 0, result: null };
+let timeControlId = 'none';
+let clock = { active: false, base: 0, increment: 0, remaining: { w: 0, b: 0 }, turnStartedAt: 0 };
 
 const $ = (sel) => rootEl?.querySelector(sel);
 
@@ -69,6 +81,7 @@ export default {
     boardTheme = app.settings.boardTheme;
     pieceSet = app.settings.pieceSet;
     orientation = playerColor;
+    timeControlId = journey ? 'none' : (app.state.playSetup?.timeControl || 'none');
 
     root.innerHTML = `
       <div class="play-layout">
@@ -209,11 +222,20 @@ export default {
 /* Game lifecycle                                                      */
 /* ================================================================== */
 
-function startGame({ mode: nextMode = mode, levelId: nextLevel = levelId, color = playerColor === 'b' ? 'black' : 'white', fen = null, silent = false } = {}) {
+function startGame({ mode: nextMode = mode, levelId: nextLevel = levelId, color = playerColor === 'b' ? 'black' : 'white', fen = null, silent = false, timeControl = null } = {}) {
   mode = nextMode === 'local' ? 'local' : 'ai';
   levelId = journey ? journey.mission.level : getLevel(nextLevel).id;
   playerColor = journey ? 'w' : color === 'black' ? 'b' : color === 'white' ? 'w' : (Math.random() < 0.5 ? 'w' : 'b');
   orientation = playerColor;
+  timeControlId = journey ? 'none' : timeControlById(timeControl || timeControlId).id;
+  const selectedClock = timeControlById(timeControlId);
+  clock = {
+    active: !journey && selectedClock.base > 0,
+    base: selectedClock.base,
+    increment: selectedClock.increment,
+    remaining: { w: selectedClock.base, b: selectedClock.base },
+    turnStartedAt: Date.now()
+  };
   journeyRun = { hints: 0, undos: 0, result: null };
   game = fen ? new Chess(fen) : new Chess();
   gameOver = false;
@@ -227,7 +249,7 @@ function startGame({ mode: nextMode = mode, levelId: nextLevel = levelId, color 
   lastMoveAt = startedAt;
 
   if (!journey) {
-    appRef.state.playSetup = { mode, level: levelId, color: playerColor === 'w' ? 'white' : 'black' };
+    appRef.state.playSetup = { mode, level: levelId, color: playerColor === 'w' ? 'white' : 'black', timeControl: timeControlId };
     appRef.save();
   }
 
@@ -276,6 +298,7 @@ function handleMove({ from, to, promotion }) {
   if (!game || gameOver || destroyed) return;
   if (mode === 'ai' && (aiThinking || game.turn() !== playerColor)) return;
   const mover = game.turn();
+  if (!consumeClock(mover)) { finishOnTime(mover); return; }
   const fenBefore = game.fen();
   let move = null;
   try {
@@ -288,6 +311,7 @@ function handleMove({ from, to, promotion }) {
     repaintBoard(false);
     return;
   }
+  addClockIncrement(mover);
   const now = Date.now();
   moveTimes.push(Math.max(0, now - lastMoveAt));
   lastMoveAt = now;
@@ -352,7 +376,9 @@ async function makeAiMove(token) {
     if (!uci) throw new Error('No move');
     const legal = game.moves({ verbose: true }).find((move) => `${move.from}${move.to}${move.promotion || ''}` === uci);
     if (!legal) throw new Error('Engine returned an illegal move');
+    if (!consumeClock(game.turn())) { finishOnTime(game.turn()); return; }
     game.move({ from: legal.from, to: legal.to, promotion: legal.promotion });
+    addClockIncrement(legal.color);
     const now = Date.now();
     moveTimes.push(Math.max(0, now - lastMoveAt));
     lastMoveAt = now;
@@ -397,6 +423,7 @@ function gameOverNow() {
   const end = gameEnd();
   if (!end) return false;
   gameOver = true;
+  clock.active = false;
   aiThinking = false;
   aiToken += 1;
   board?.setInteractive(false);
@@ -434,6 +461,7 @@ function saveGame(end, result) {
     pgn: exportPgn({ resultTag }),
     movesSan: game.history(),
     moveTimes: moveTimes.slice(),
+    timeControl: timeControlId,
     durationMs: Date.now() - startedAt,
     accuracy: null,
     opening: currentOpening ? { name: currentOpening.name, eco: currentOpening.eco } : null,
@@ -445,6 +473,7 @@ function saveGame(end, result) {
     appRef.pendingAnalysisGameId = savedRecord.id;
     const analyseBtn = $('#analyse-btn');
     if (analyseBtn) analyseBtn.disabled = false;
+    let allNew = saved.newAchievements || [];
     if (journey) {
       const report = completeMission(appRef, journey.region, journey.mission, {
         result,
@@ -452,15 +481,17 @@ function saveGame(end, result) {
         hints: journeyRun.hints,
         undos: journeyRun.undos
       });
-      const reveal = () => { if (!destroyed) showJourneyResult(end, result, report, saved.newAchievements || []); };
+      allNew = [...allNew, ...evaluateAchievements(appRef)];
+      appRef.syncProgression?.();
+      const reveal = () => { if (!destroyed) showJourneyResult(end, result, report, allNew); };
       if (end.reason === 'Checkmate') playCheckmateCinematic({ app: appRef, end, playerColor, mode }).then(reveal);
       else reveal();
     } else if (!destroyed) {
-      const reveal = () => { if (!destroyed) showGameOver(end, result, saved.newAchievements || []); };
+      const reveal = () => { if (!destroyed) showGameOver(end, result, allNew); };
       if (end.reason === 'Checkmate') playCheckmateCinematic({ app: appRef, end, playerColor, mode }).then(reveal);
       else reveal();
     }
-    (saved.newAchievements || []).forEach((achievement) => {
+    allNew.forEach((achievement) => {
       toast(`<strong>${escapeHtml(achievement.title)}</strong><br>${escapeHtml(achievement.description || '')}`, 'success', { timeout: 6200 });
     });
   } catch (error) {
@@ -484,6 +515,7 @@ function showGameOver(end, result, achievements) {
         <span class="chip">${icon('move', { size: 13 })} <strong>${game.history().length}</strong> moves</span>
         ${mode === 'ai' ? `<span class="chip">${icon('cpu', { size: 13 })} <strong>${escapeHtml(getLevel(levelId).name)}</strong> · ≈${getLevel(levelId).elo}</span>` : ''}
       </div>
+      ${matchReportMarkup(end, result)}
       ${achievements.length ? `<div class="mt-2" style="width:100%"><p class="tiny faint mb-1">New milestones</p><div class="row" style="justify-content:center">${achievements.map((a) => `<span class="badge badge-gold">${icon('award', { size: 12 })} ${escapeHtml(a.title)}</span>`).join('')}</div></div>` : ''}
       <p class="tiny faint" style="margin-top:10px">Accuracy is calculated only when you run <b>Game analysis</b>. This app does not estimate accuracy from the result.</p>
     </div>`;
@@ -508,12 +540,67 @@ function showGameOver(end, result, achievements) {
         icon: 'refresh',
         onClick: () => {
           modal.close();
-          startGame({ mode, levelId, color: playerColor === 'w' ? 'white' : 'black' });
+          startGame({ mode, levelId, color: playerColor === 'w' ? 'white' : 'black', timeControl: timeControlId });
         }
       }
     ],
     onClose: () => {}
   });
+}
+
+function matchReportMarkup(end, result) {
+  const entries = [...reviews.entries()].filter(([, value]) => Boolean(value));
+  const count = (name) => entries.filter(([, value]) => value === name).length;
+  const reviewed = entries.length;
+  const best = count('best');
+  const inaccuracies = count('inaccuracy');
+  const mistakes = count('mistake');
+  const blunders = count('blunder');
+  const history = game ? game.history({ verbose: true }) : [];
+  const yourMoves = history.filter((_, index) => (playerColor === 'w' ? index % 2 === 0 : index % 2 === 1));
+  const captures = yourMoves.filter((move) => move.captured).length;
+  const castled = yourMoves.some((move) => move.flags?.includes('k') || move.flags?.includes('q'));
+  const firstBlunderPly = entries
+    .filter(([, value]) => value === 'blunder')
+    .map(([ply]) => ply)
+    .sort((a, b) => a - b)[0] ?? null;
+  const blunderMove = firstBlunderPly ? history[firstBlunderPly - 1] : null;
+  const xp = savedRecord ? recordForGame(savedRecord) : recordForGame({ result, levelElo: mode === 'ai' ? getLevel(levelId).elo : 800 });
+
+  const observations = [];
+  if (currentOpening?.name) observations.push(`You opened with the ${currentOpening.name}.`);
+  if (captures) observations.push(`You made ${captures} capture${captures === 1 ? '' : 's'} and ${castled ? 'castled your king to safety' : 'never castled'}.`);
+  else observations.push(`You finished without a capture and ${castled ? 'castled your king to safety' : 'never castled'}.`);
+  if (blunderMove) {
+    const number = Math.ceil(firstBlunderPly / 2);
+    const label = blunderMove.color === 'w' ? `${number}.` : `${number}...`;
+    observations.push(`The first clear slip was ${label}${blunderMove.san} on move ${number}.`);
+  }
+
+  let advice = 'Run Game analysis to turn the whole game into a move-by-move report with accuracy and critical moments.';
+  if (end.reason === 'Time forfeit') advice = 'The clock decided this one. In a timed game, play the safe move first and calculate only when you have seconds to spare.';
+  else if (blunderMove && blunders >= 2) advice = `Two or more slips usually decide a game. Start with ${Math.ceil(firstBlunderPly / 2)}${blunderMove.color === 'w' ? '.' : '...'}${blunderMove.san}: ask what your opponent threatened on the move before.`;
+  else if (blunders >= 2) advice = 'Before every move, check every enemy capture and check. Two blunders usually decide a game more than one clever idea.';
+  else if (mistakes + inaccuracies >= 3) advice = 'You kept the game close. Pause on forcing moves and ask what your opponent threatens before you commit.';
+  else if (best >= Math.max(3, Math.round(reviewed * 0.6))) advice = 'Most of your reviewed moves were best or good. Keep this level and add one precise opening plan before the next game.';
+  else if (result === 'win') advice = 'You converted the game. The next gain is to win the same position with fewer risky moves.';
+  else if (result === 'draw') advice = 'A draw is a result to understand, not to ignore. Find the move where the advantage slipped.';
+  else if (result === 'loss') advice = 'The result is saved. One honest review is worth more than ten quick games.';
+  else if (reviewed >= 4) advice = 'Your move choices were steady. The next gain is in the opening plan and the first quiet move after the opening.';
+
+  const progression = getProgression(appRef);
+  return `<div class="match-report">
+    <div class="match-report-head"><span>${icon('graduation-cap', { size: 13 })} Coach’s match report</span><span class="match-report-xp">+${xp} XP</span></div>
+    <div class="match-report-grid">
+      <div><strong>${best}</strong><span>best</span></div>
+      <div><strong>${inaccuracies}</strong><span>inaccuracies</span></div>
+      <div><strong>${mistakes}</strong><span>mistakes</span></div>
+      <div><strong>${blunders}</strong><span>blunders</span></div>
+    </div>
+    <ul class="match-report-notes">${observations.map((note) => `<li>${escapeHtml(note)}</li>`).join('')}</ul>
+    <p>${escapeHtml(advice)}</p>
+    <small>Level ${progression.level} · ${escapeHtml(progression.title.name)} · ${reviewed ? `${reviewed} move${reviewed === 1 ? '' : 's'} reviewed live` : 'live review had no complete sample'}${timeControlId !== 'none' ? ` · ${escapeHtml(timeControlById(timeControlId).label)}` : ''}</small>
+  </div>`;
 }
 
 /* ================================================================== */
@@ -581,8 +668,17 @@ function renderPlayers() {
   if (!rootEl || !game) return;
   const topColor = orientation === 'w' ? 'b' : 'w';
   const bottomColor = orientation;
-  $('#top-bar').innerHTML = playerBarHtml(topColor);
-  $('#bottom-bar').innerHTML = playerBarHtml(bottomColor);
+  const turn = gameOver ? null : game.turn();
+  const top = $('#top-bar');
+  const bottom = $('#bottom-bar');
+  if (top) {
+    top.innerHTML = playerBarHtml(topColor);
+    top.classList.toggle('active', topColor === turn);
+  }
+  if (bottom) {
+    bottom.innerHTML = playerBarHtml(bottomColor);
+    bottom.classList.toggle('active', bottomColor === turn);
+  }
 }
 
 function playerBarHtml(color) {
@@ -602,7 +698,81 @@ function playerBarHtml(color) {
   return `
     <div class="avatar"><img src="${image}" alt="${turnName(color)} king"></div>
     <div class="player-info"><strong>${escapeHtml(name)}</strong><small>${escapeHtml(sub)}</small></div>
-    <div class="player-tag">${tags.join('')}</div>`;
+    <div class="player-side-info">
+      ${capturedMarkup(color)}
+      ${clockMarkup(color)}
+      <div class="player-tag">${tags.join('')}</div>
+    </div>`;
+}
+
+const CAPTURE_VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9 };
+
+function capturedPieces(color) {
+  if (!game) return [];
+  return game.history({ verbose: true })
+    .filter((move) => move.color === color && move.captured)
+    .map((move) => ({ type: move.captured, color: opposite(color) }));
+}
+
+function capturedMarkup(color) {
+  const pieces = capturedPieces(color);
+  if (!pieces.length) return '';
+  const own = pieces.reduce((sum, piece) => sum + (CAPTURE_VALUES[piece.type] || 0), 0);
+  const theirs = capturedPieces(opposite(color)).reduce((sum, piece) => sum + (CAPTURE_VALUES[piece.type] || 0), 0);
+  const edge = own - theirs;
+  return `<span class="player-captures" aria-label="Pieces captured">${pieces.map((piece) => `<img src="assets/pieces/${pieceSet}/${piece.color}${piece.type.toUpperCase()}.svg" alt="">`).join('')}</span>${edge > 0 ? `<span class="player-material">+${edge}</span>` : ''}`;
+}
+
+function clockMarkup(color) {
+  if (!clock.base) return '';
+  const remaining = displayClock(color);
+  return `<span class="player-clock ${remaining < 30000 ? 'low' : ''} ${remaining <= 0 ? 'flagged' : ''}" data-clock-color="${color}" aria-label="${turnName(color)} clock">${formatClock(remaining)}</span>`;
+}
+
+function displayClock(color) {
+  if (!clock.base) return 0;
+  if (gameOver || !clock.active || !game || game.turn() !== color) return Math.max(0, clock.remaining[color]);
+  return Math.max(0, clock.remaining[color] - (Date.now() - clock.turnStartedAt));
+}
+
+function formatClock(ms) {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  const minutes = Math.floor(total / 60);
+  const seconds = total % 60;
+  return `${minutes}:${String(seconds).padStart(2, '0')}`;
+}
+
+function consumeClock(color) {
+  if (!clock.active || gameOver) return true;
+  const now = Date.now();
+  const remaining = Math.max(0, clock.remaining[color] - Math.max(0, now - clock.turnStartedAt));
+  clock.remaining[color] = remaining;
+  clock.turnStartedAt = now;
+  if (remaining <= 0) return false;
+  return true;
+}
+
+function addClockIncrement(color) {
+  if (!clock.active || gameOver) return;
+  clock.remaining[color] += clock.increment;
+  clock.turnStartedAt = Date.now();
+}
+
+function finishOnTime(loser) {
+  if (gameOver) return;
+  clock.active = false;
+  gameOver = true;
+  aiThinking = false;
+  aiToken += 1;
+  board?.setInteractive(false);
+  const end = { reason: 'Time forfeit', winner: opposite(loser), draw: false };
+  const result = loser === playerColor ? 'loss' : 'win';
+  const text = `${turnName(opposite(loser))} wins on time.`;
+  playSound(result === 'win' ? 'win' : 'lose');
+  coach?.noteGameOver(text);
+  saveGame(end, result);
+  renderPlayers();
+  renderInfo();
 }
 
 function renderMoves() {
@@ -697,7 +867,8 @@ function renderInfo() {
       <div class="meta-row"><span>You play</span><strong>${turnName(playerColor)}</strong></div>
       <div class="meta-row"><span>Opening</span><strong>${currentOpening ? `${escapeHtml(currentOpening.eco)} · ${escapeHtml(currentOpening.name)}` : 'Not recognised yet'}</strong></div>
       <div class="meta-row"><span>Moves</span><strong>${Math.ceil(history.length / 2)} · ${history.length} plies</strong></div>
-      <div class="meta-row"><span>Clocks</span><strong id="info-clock">${fmtDuration(Date.now() - startedAt)}</strong></div>
+      <div class="meta-row"><span>Time control</span><strong>${clock.base ? `${TIME_CONTROLS.find((item) => item.id === timeControlId)?.label || 'Timed'}${clock.increment ? ' · increment' : ''}` : 'No clock'}</strong></div>
+      <div class="meta-row"><span>Game time</span><strong id="info-clock">${fmtDuration(Date.now() - startedAt)}</strong></div>
       <hr class="divider">
       <p class="tiny faint" style="line-height:1.6">Opening names come from the Lichess opening database (CC0). Engine strength targets are estimates, not official ratings.</p>
       <div class="two-col">
@@ -722,9 +893,24 @@ function renderInfo() {
 }
 
 function updateClock() {
+  if (!game) return;
+  const elapsed = fmtDuration(Date.now() - startedAt);
   const node = $('#info-clock');
-  if (node && game && !gameOver) node.textContent = fmtDuration(Date.now() - startedAt);
-  else if (node && gameOver) node.textContent = fmtDuration(Date.now() - startedAt);
+  if (node) node.textContent = elapsed;
+  if (clock.active && !gameOver) {
+    const turn = game.turn();
+    const remaining = displayClock(turn);
+    if (remaining <= 0) {
+      finishOnTime(turn);
+      return;
+    }
+    const clockNode = rootEl?.querySelector(`[data-clock-color="${turn}"]`);
+    if (clockNode) {
+      clockNode.textContent = formatClock(remaining);
+      clockNode.classList.toggle('low', remaining < 30000);
+      clockNode.classList.toggle('flagged', remaining <= 0);
+    }
+  }
 }
 
 function renderEval(payload) {
@@ -762,7 +948,7 @@ function openSetup() {
     startGame({ mode: 'ai', levelId: journey.mission.level, color: 'white' });
     return;
   }
-  const current = { mode, level: levelId, color: playerColor === 'b' ? 'black' : 'white' };
+  const current = { mode, level: levelId, color: playerColor === 'b' ? 'black' : 'white', timeControl: timeControlId };
   const body = `
     <div class="stack">
       <div class="field">
@@ -779,6 +965,13 @@ function openSetup() {
           <label><input type="radio" name="setup-color" value="black" ${current.color === 'black' ? 'checked' : ''}><span class="cc"><img src="assets/pieces/${pieceSet}/bK.svg" alt="">Black</span></label>
           <label><input type="radio" name="setup-color" value="random"><span class="cc">${icon('shuffle', { size: 22 })}<span>Random</span></span></label>
         </div>
+      </div>
+      <div class="field">
+        <span class="label">Clock</span>
+        <div class="segmented" role="group" aria-label="Time control" id="setup-clock">
+          ${TIME_CONTROLS.map((control) => `<button type="button" data-time="${control.id}" class="${current.timeControl === control.id ? 'active' : ''}">${icon(control.id === 'none' ? 'ban' : 'clock', { size: 13 })} ${control.label}</button>`).join('')}
+        </div>
+        <p class="tiny faint" style="margin-top:5px">A clock records a real time forfeit. Takebacks are disabled while it runs. Journey encounters stay untimed.</p>
       </div>
       <div id="setup-level-wrap" class="field ${current.mode === 'local' ? 'hidden' : ''}">
         <span class="label">Computer strength <span class="faint" style="text-transform:none;letter-spacing:0">(estimated target)</span></span>
@@ -802,8 +995,9 @@ function openSetup() {
           const nextMode = modalEl.querySelector('#setup-mode .active')?.dataset.mode || 'ai';
           const color = modalEl.querySelector('input[name="setup-color"]:checked')?.value || 'white';
           const nextLevel = modalEl.querySelector('input[name="setup-level"]:checked')?.value || levelId;
+          const nextTime = modalEl.querySelector('#setup-clock .active')?.dataset.time || 'none';
           modal.close();
-          startGame({ mode: nextMode, levelId: nextLevel, color });
+          startGame({ mode: nextMode, levelId: nextLevel, color, timeControl: nextTime });
         }
       }
     ],
@@ -813,6 +1007,11 @@ function openSetup() {
           modalEl.querySelectorAll('#setup-mode button').forEach((b) => b.classList.toggle('active', b === button));
           const wrap = modalEl.querySelector('#setup-level-wrap');
           if (wrap) wrap.classList.toggle('hidden', button.dataset.mode === 'local');
+        });
+      });
+      modalEl.querySelectorAll('#setup-clock button').forEach((button) => {
+        button.addEventListener('click', () => {
+          modalEl.querySelectorAll('#setup-clock button').forEach((b) => b.classList.toggle('active', b === button));
         });
       });
     }
@@ -832,6 +1031,7 @@ function undoMove() {
   if (!game || !game.history().length) { toast('There is no move to take back.', 'info'); return; }
   if (gameOver) { toast('This game has finished. Start a new game instead.', 'info'); return; }
   if (journey?.mission.noHints) { toast('This encounter forbids takebacks. The move has to stand.', 'warn', { timeout: 3200 }); return; }
+  if (clock.base > 0) { toast('Takebacks are disabled while a clock is running. Start an untimed game to review freely.', 'warn', { timeout: 3600 }); return; }
   aiToken += 1;
   aiThinking = false;
   try { appRef.engine?.stopPlay(); } catch { /* ignore */ }
@@ -896,6 +1096,7 @@ async function resign() {
   });
   if (!ok || !game) return;
   gameOver = true;
+  clock.active = false;
   aiThinking = false;
   aiToken += 1;
   board?.setInteractive(false);
@@ -991,6 +1192,8 @@ function loadPgnText(text) {
   if (!next.history().length) { toast('That PGN contains no moves.', 'warn'); return false; }
   game = next;
   mode = 'local';
+  timeControlId = 'none';
+  clock = { active: false, base: 0, increment: 0, remaining: { w: 0, b: 0 }, turnStartedAt: 0 };
   gameOver = false;
   savedRecord = null;
   aiThinking = false;
@@ -1028,6 +1231,8 @@ async function loadFen() {
   try { next = new Chess(value.trim()); } catch { next = null; }
   if (!next) { toast('That FEN is not valid.', 'error'); return; }
   game = next;
+  timeControlId = 'none';
+  clock = { active: false, base: 0, increment: 0, remaining: { w: 0, b: 0 }, turnStartedAt: 0 };
   gameOver = false;
   savedRecord = null;
   moveTimes = [];

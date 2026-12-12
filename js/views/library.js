@@ -7,6 +7,7 @@ import {
 } from '../../data/library.js';
 import { escapeHtml, fmtNumber } from '../utils.js';
 import { toast } from '../ui.js';
+import { GUIDED_LESSONS, openGuidedLesson, guidedCompleted } from '../guided-lessons.js';
 
 let rootEl = null;
 let appRef = null;
@@ -63,6 +64,8 @@ function renderList() {
   const readCount = [...read].filter((id) => getLesson(id)).length;
   const percent = total ? (readCount / total) * 100 : 0;
   const nextLesson = LESSONS.find((lesson) => !read.has(lesson.id));
+  const showGuided = category === 'all' && !query.trim();
+  const guidedDone = GUIDED_LESSONS.filter((lesson) => guidedCompleted(appRef, lesson.id)).length;
 
   rootEl.innerHTML = `
     <section class="library-hero">
@@ -97,6 +100,31 @@ function renderList() {
         return `<button class="lib-chip ${category === cat.id ? 'active' : ''}" data-category="${cat.id}" role="tab" aria-selected="${category === cat.id}">${icon(cat.icon, { size: 14 })} ${escapeHtml(cat.short)} <span>${count}</span></button>`;
       }).join('')}
     </div>
+
+    ${showGuided ? `<section class="guided-section">
+      <div class="guided-head">
+        <div>
+          <span class="eyebrow">${icon('graduation-cap', { size: 12 })} Learn by moving</span>
+          <h2>Guided lessons</h2>
+          <p>You play the move, the board answers, and the idea is explained.</p>
+        </div>
+        <span class="badge badge-outline">${guidedDone} / ${GUIDED_LESSONS.length} complete</span>
+      </div>
+      <div class="guided-grid">
+        ${GUIDED_LESSONS.map((lesson) => {
+          const done = guidedCompleted(appRef, lesson.id);
+          return `<button class="guided-card ${done ? 'done' : ''}" data-guided="${escapeHtml(lesson.id)}" type="button">
+            <div class="guided-card-top">
+              <span class="guided-card-icon">${icon(lesson.icon, { size: 15 })}</span>
+              ${done ? `<span class="done-mark">${icon('check-circle', { size: 14 })}</span>` : `<span class="tiny faint">+25 XP</span>`}
+            </div>
+            <h3>${escapeHtml(lesson.title)}</h3>
+            <p>${escapeHtml(lesson.blurb)}</p>
+            <div class="guided-card-foot"><span>${escapeHtml(lesson.category)}</span><span>${lesson.steps.length} move${lesson.steps.length === 1 ? '' : 's'}</span></div>
+          </button>`;
+        }).join('')}
+      </div>
+    </section>` : ''}
 
     ${filtered.length ? `<div class="library-grid">
       ${filtered.map((lesson) => lessonCard(lesson, read)).join('')}
@@ -135,6 +163,9 @@ function renderList() {
   });
   rootEl.querySelectorAll('[data-lesson]').forEach((card) => {
     card.addEventListener('click', () => openLesson(card.dataset.lesson));
+  });
+  rootEl.querySelectorAll('[data-guided]').forEach((card) => {
+    card.addEventListener('click', () => openGuidedLesson(appRef, card.dataset.guided));
   });
 }
 
@@ -361,9 +392,16 @@ function stopAutoplay() {
 
 function toggleRead(id) {
   const read = readSet();
-  if (read.has(id)) read.delete(id);
+  const wasRead = read.has(id);
+  if (wasRead) read.delete(id);
   else read.add(id);
   appRef.state.study.read = [...read];
+  const ever = new Set(Array.isArray(appRef.state.study.readEver) ? appRef.state.study.readEver : []);
+  if (!wasRead && !ever.has(id)) {
+    ever.add(id);
+    appRef.state.study.readEver = [...ever];
+    appRef.touchActivity('lesson');
+  }
   appRef.save();
   toast(read.has(id) ? 'Lesson marked as read.' : 'Lesson marked unread.', 'success', { timeout: 1800 });
   openLesson(id);

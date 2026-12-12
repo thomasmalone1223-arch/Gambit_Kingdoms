@@ -67,8 +67,8 @@ function goldMaterial(env, level) {
 function bodyMaterial(color, finish, env, level) {
   const base = {
     color,
-    metalness: finish === 'gilt' ? 0.9 : finish === 'obsidian' ? 0.35 : 0.15,
-    roughness: finish === 'gilt' ? 0.22 : finish === 'obsidian' ? 0.18 : finish === 'ivory' ? 0.42 : 0.32,
+    metalness: finish === 'gilt' ? 0.9 : finish === 'bronze' ? 0.72 : finish === 'obsidian' ? 0.35 : finish === 'pearl' ? 0.28 : 0.15,
+    roughness: finish === 'gilt' ? 0.22 : finish === 'bronze' ? 0.34 : finish === 'obsidian' ? 0.18 : finish === 'ivory' ? 0.42 : finish === 'pearl' ? 0.2 : 0.32,
     envMap: env,
     envMapIntensity: level === 'high' ? 1.1 : 0.65
   };
@@ -92,7 +92,7 @@ function gemMaterial(color, emissive = true) {
 function addCrown(group, style, bodyMat, goldMat, level, gem) {
   const y = 0.72;
   const spikes = new THREE.Group();
-  const count = style === 'crown-celestial' ? 8 : style === 'crown-ember' ? 6 : 4;
+  const count = style === 'crown-celestial' || style === 'crown-sovereign' ? 8 : style === 'crown-ember' ? 6 : 4;
   for (let i = 0; i < count; i += 1) {
     const a = (i / count) * Math.PI * 2;
     const cone = new THREE.Mesh(new THREE.ConeGeometry(0.052, style === 'crown-obsidian' ? 0.2 : 0.14, 4), goldMat);
@@ -100,7 +100,7 @@ function addCrown(group, style, bodyMat, goldMat, level, gem) {
     cone.rotation.y = -a;
     cone.castShadow = level !== 'low';
     spikes.add(cone);
-    if (style === 'crown-ember' || style === 'crown-celestial') {
+    if (style === 'crown-ember' || style === 'crown-celestial' || style === 'crown-sovereign') {
       const ball = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 8), gem);
       ball.position.set(Math.cos(a) * 0.205, y + 0.155, Math.sin(a) * 0.205);
       spikes.add(ball);
@@ -108,13 +108,33 @@ function addCrown(group, style, bodyMat, goldMat, level, gem) {
   }
   group.add(spikes);
 
-  if (style === 'crown-celestial') {
-    const halo = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.014, 8, 48), goldMat);
+  if (style === 'crown-warden') {
+    for (let i = 0; i < 4; i += 1) {
+      const guard = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.14, 0.055), bodyMat);
+      const angle = (i / 4) * Math.PI * 2;
+      guard.position.set(Math.cos(angle) * 0.205, y + 0.015, Math.sin(angle) * 0.205);
+      guard.rotation.y = -angle;
+      group.add(guard);
+    }
+    const seal = new THREE.Mesh(new THREE.OctahedronGeometry(0.065, 0), gem);
+    seal.position.set(0, y + 0.085, 0.23);
+    group.add(seal);
+  }
+  if (style === 'crown-celestial' || style === 'crown-sovereign') {
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(style === 'crown-sovereign' ? 0.32 : 0.29, 0.014, 8, 48), goldMat);
     halo.rotation.x = Math.PI / 2;
     halo.position.y = y + 0.19;
     group.add(halo);
   }
-  if (style === 'crown-obsidian') {
+  if (style === 'crown-sovereign') {
+    const spire = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.28, 5), bodyMat);
+    spire.position.y = y + 0.34;
+    spire.castShadow = level !== 'low';
+    group.add(spire);
+    const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 0), gem);
+    star.position.y = y + 0.51;
+    group.add(star);
+  } else if (style === 'crown-obsidian') {
     const shard = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.34, 5), bodyMat);
     shard.position.y = y + 0.22;
     shard.castShadow = level !== 'low';

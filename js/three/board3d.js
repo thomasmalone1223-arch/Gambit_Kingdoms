@@ -15,7 +15,8 @@ const THEME = {
   royal: { light: '#dcc9a3', dark: '#57422a', frame: '#1e150c', rim: '#e0bd7c' },
   ember: { light: '#d6ac82', dark: '#45251f', frame: '#21100d', rim: '#e78a55' },
   frost: { light: '#c6d7df', dark: '#33505f', frame: '#101c24', rim: '#b9dbe8' },
-  celestial: { light: '#e4ddc7', dark: '#3b3f60', frame: '#161827', rim: '#e4cf96' }
+  celestial: { light: '#e4ddc7', dark: '#3b3f60', frame: '#161827', rim: '#e4cf96' },
+  vault: { light: '#d3c8e2', dark: '#2c2340', frame: '#0d0914', rim: '#b49ad9' }
 };
 
 const ease = (t) => 1 - (1 - t) ** 3;
@@ -41,6 +42,7 @@ export class Board3D {
     this._lastMoveKey = null;
     this._hoverSquare = null;
     this._clock = new THREE.Clock();
+    this._lastRenderAt = 0;
     this._destroyed = false;
     this._visible = true;
     this._buildScene();
@@ -70,9 +72,10 @@ export class Board3D {
     const renderer = new THREE.WebGLRenderer({
       alpha: true,
       antialias: quality !== 'low',
-      powerPreference: 'high-performance'
+      powerPreference: quality === 'low' ? 'default' : 'high-performance'
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality === 'high' ? 2 : quality === 'medium' ? 1.6 : 1));
+    this._pixelCap = quality === 'high' ? 1.75 : quality === 'medium' ? 1.35 : 1;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this._pixelCap));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
@@ -512,6 +515,7 @@ export class Board3D {
     if (!this.renderer || this._destroyed) return;
     const rect = this.container.getBoundingClientRect();
     if (!rect.width) return;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this._pixelCap || 1.5));
     this.renderer.setSize(rect.width, rect.height, false);
     this.camera.aspect = rect.width / Math.max(1, rect.height);
     this.camera.fov = 34;
@@ -559,6 +563,11 @@ export class Board3D {
     this._raf = requestAnimationFrame(() => this._loop());
     if (document.hidden || !this._visible) return;
     const now = performance.now();
+    // Low and medium quality cap the render rate. The board stays responsive
+    // while a small device spends less battery and GPU time on decoration.
+    const frameGap = this.options.quality === 'low' ? 1000 / 30 : this.options.quality === 'medium' ? 1000 / 45 : 0;
+    if (frameGap && now - this._lastRenderAt < frameGap) return;
+    this._lastRenderAt = now;
     const dt = Math.min(0.05, this._clock.getDelta());
     for (let i = this._tweens.length - 1; i >= 0; i -= 1) {
       const tween = this._tweens[i];

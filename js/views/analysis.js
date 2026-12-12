@@ -12,6 +12,7 @@ import {
   analyseFenPosition, recogniseOpening, validateFen, formatScore, winProbability,
   saveAnalysis
 } from '../game-analysis.js';
+import { evaluateAchievements } from '../achievements.js';
 
 const esc = escapeHtml;
 
@@ -1362,6 +1363,7 @@ async function runAnalysis() {
 
     if (report.complete && game.record?.id) {
       saveAnalysis(appRef, game.record.id, report);
+      evaluateAchievements(appRef);
       toast('Analysis complete and saved to this game.', 'success');
     } else if (report.complete) {
       toast('Analysis complete. Imported games are not saved to your history.', 'info');

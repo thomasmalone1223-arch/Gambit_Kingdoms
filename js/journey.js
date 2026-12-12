@@ -1,4 +1,4 @@
-// Journey campaign: five regions, real chess objectives and saved chapter progress.
+// Journey campaign: six regions, real chess objectives and saved chapter progress.
 // A boss oath is checked against the actual move history and final position.
 
 export const REGIONS = [
@@ -132,7 +132,45 @@ export const REGIONS = [
         oath: 'promote',
         maxMoves: 45,
         noHints: true,
-        reward: 'Chapter V sigil · the campaign is complete'
+        reward: 'Chapter V sigil · the last constellation'
+      }
+    ]
+  },
+  {
+    id: 'obsidian-vault',
+    numeral: 'VI',
+    name: 'The Obsidian Vault',
+    kicker: 'The sealed chapter · The lost vault',
+    blurb: 'Below the celestial hall is a vault that was struck from the histories. Two kings wait inside. Both have learned from every oath you have broken.',
+    palette: ['#1d1c2b', '#09080d'],
+    accent: '#c7a6e8',
+    levels: '≈2000 – 2400',
+    missions: [
+      { id: 'ov-1', name: 'The Black Salt Gate', kind: 'trial', level: 'master', blurb: 'The vault gate is held by a master-strength opponent who does not hurry.' },
+      { id: 'ov-2', name: 'The Silent Archive', kind: 'trial', level: 'master', blurb: 'An elite trial: win after sacrificing your queen. Hints are barred.', oath: 'no-queen', noHints: true },
+      {
+        id: 'ov-boss',
+        name: 'The Vault Warden',
+        kind: 'boss',
+        level: 'master',
+        blurb: 'The Warden bars the inner door. Break through with a clear material edge, within 45 of your moves.',
+        style: 'Patient · material-first · endgame wall',
+        oath: 'material',
+        maxMoves: 45,
+        noHints: true,
+        reward: 'Vault sigil · a new crown in the Armoury'
+      },
+      {
+        id: 'ov-final',
+        name: 'The Crownless King',
+        kind: 'boss',
+        level: 'grandmaster',
+        blurb: 'The last king has no crown and nothing to protect. Take his queen, then win within 55 of your moves.',
+        style: 'Cold · full engine power · queen hunter',
+        oath: 'capture-queen',
+        maxMoves: 55,
+        noHints: true,
+        reward: 'The Vault Crown · the campaign is complete'
       }
     ]
   }
@@ -162,6 +200,34 @@ export const OATHS = {
     short: 'Promote a pawn',
     detail: 'Promote at least one pawn, then win.',
     check: (game) => game.history({ verbose: true }).some((move) => move.color === 'w' && move.promotion)
+  },
+  material: {
+    label: 'Win with a clear material edge',
+    short: 'Finish +3 material',
+    detail: 'Finish the game at least three pawns of material ahead.',
+    check: (game) => {
+      const value = { p: 1, n: 3, b: 3, r: 5, q: 9 };
+      let balance = 0;
+      for (const row of game.board()) {
+        for (const piece of row) {
+          if (!piece) continue;
+          balance += (piece.color === 'w' ? 1 : -1) * (value[piece.type] || 0);
+        }
+      }
+      return balance >= 3;
+    }
+  },
+  'capture-queen': {
+    label: 'Take the enemy queen',
+    short: 'Capture the queen',
+    detail: 'Capture the black queen at least once, then win.',
+    check: (game) => game.history({ verbose: true }).some((move) => move.color === 'w' && move.captured === 'q')
+  },
+  'no-queen': {
+    label: 'Win without your queen',
+    short: 'Queen must fall',
+    detail: 'Your queen must not be on the board at the end. Hints and takebacks are barred.',
+    check: (game) => !game.board().some((row) => row.some((piece) => piece?.type === 'q' && piece.color === 'w'))
   }
 };
 
@@ -200,10 +266,14 @@ export function isRegionUnlocked(app, regionIndex) {
 export function isMissionUnlocked(app, region, mission) {
   const index = REGIONS.findIndex((entry) => entry.id === region.id);
   if (!isRegionUnlocked(app, index)) return false;
-  if (mission.kind === 'boss') {
-    return region.missions.filter((entry) => entry.kind === 'trial').every((entry) => entryFor(app, entry.id));
-  }
   const position = region.missions.indexOf(mission);
+  if (mission.kind === 'boss') {
+    const trialsCleared = region.missions.filter((entry) => entry.kind === 'trial').every((entry) => entryFor(app, entry.id));
+    if (!trialsCleared) return false;
+    // A second boss waits behind the first boss in the sealed chapter.
+    const earlierBoss = region.missions.slice(0, position).filter((entry) => entry.kind === 'boss').pop();
+    return earlierBoss ? Boolean(entryFor(app, earlierBoss.id)) : true;
+  }
   if (position === 0) return true;
   return Boolean(entryFor(app, region.missions[position - 1].id));
 }
@@ -217,12 +287,15 @@ export function journeySummary(app) {
   const cleared = missions.filter(({ mission }) => entryFor(app, mission.id));
   const stars = cleared.reduce((sum, { mission }) => sum + (entryFor(app, mission.id)?.stars || 0), 0);
   const bosses = cleared.filter(({ mission }) => mission.kind === 'boss').length;
+  const bossesTotal = missions.filter(({ mission }) => mission.kind === 'boss').length;
   return {
     cleared: cleared.length,
     total: missions.length,
     stars,
     maxStars: missions.length * 3,
     bosses,
+    bossesTotal,
+    campaignComplete: bossesTotal > 0 && bosses >= bossesTotal,
     percent: (cleared.length / missions.length) * 100
   };
 }

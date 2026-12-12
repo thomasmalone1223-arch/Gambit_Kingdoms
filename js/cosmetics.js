@@ -1,19 +1,24 @@
 // Real cosmetic items with unlock rules based on progress that is already recorded.
 // There are no purchasable items and no invented inventory.
+import { getProgression, getSeason } from './progression.js';
 
 export const CROWNS = [
   { id: 'crown-iron', name: 'Iron Circlet', note: 'The plain crown of a student.', requirement: null },
   { id: 'crown-obsidian', name: 'Obsidian Spire', note: 'A tall shard crown, cut from the citadel.', requirement: { kind: 'games', count: 5, label: 'Finish 5 games' } },
   { id: 'crown-ember', name: 'Ember Diadem', note: 'Six points, each set with a living ember.', requirement: { kind: 'tactics', count: 5, label: 'Solve 5 tactics' } },
   { id: 'crown-frost', name: 'Frost Shard Crown', note: 'Pale points that hold the winter light.', requirement: { kind: 'endgames', count: 3, label: 'Complete 3 endgame drills' } },
-  { id: 'crown-celestial', name: 'Celestial Halo', note: 'A ring of gold above the crown.', requirement: { kind: 'bosses', count: 3, label: 'Defeat 3 journey bosses' } }
+  { id: 'crown-celestial', name: 'Celestial Halo', note: 'A ring of gold above the crown.', requirement: { kind: 'bosses', count: 3, label: 'Defeat 3 journey bosses' } },
+  { id: 'crown-warden', name: 'Vault Warden Crown', note: 'Four iron guards and a violet seal.', requirement: { kind: 'level', count: 6, label: 'Reach level 6' } },
+  { id: 'crown-sovereign', name: 'Vault Sovereign Crown', note: 'A high crown for the king who broke the vault.', requirement: { kind: 'bosses', count: 7, label: 'Defeat all 7 journey bosses' } }
 ];
 
 export const FINISHES = [
   { id: 'polished', name: 'Polished Plate', note: 'A clean, even sheen with soft reflections.', requirement: null },
   { id: 'obsidian', name: 'Obsidian Lacquer', note: 'Deep black glass with a hard highlight.', requirement: { kind: 'games', count: 10, label: 'Finish 10 games' } },
   { id: 'gilt', name: 'Royal Gilt', note: 'Liquid gold over the whole figure.', requirement: { kind: 'wins', count: 3, label: 'Win 3 games' } },
-  { id: 'ivory', name: 'Old Ivory', note: 'A warm, dry finish like a carved heirloom.', requirement: { kind: 'analyses', count: 1, label: 'Analyse 1 game' } }
+  { id: 'ivory', name: 'Old Ivory', note: 'A warm, dry finish like a carved heirloom.', requirement: { kind: 'analyses', count: 1, label: 'Analyse 1 game' } },
+  { id: 'bronze', name: 'Bronze Vow', note: 'A warm bronze finish that remembers every game.', requirement: { kind: 'level', count: 4, label: 'Reach level 4' } },
+  { id: 'pearl', name: 'Moon Pearl', note: 'A soft pearl sheen for the patient player.', requirement: { kind: 'seasonXp', count: 800, label: 'Reach Silver in a season' } }
 ];
 
 export const ACCENTS = [
@@ -21,7 +26,10 @@ export const ACCENTS = [
   { id: 'ember', name: 'Ember Copper', color: '#d9794a', requirement: { kind: 'tactics', count: 10, label: 'Solve 10 tactics' } },
   { id: 'frost', name: 'Frost Silver', color: '#b8d5e2', requirement: { kind: 'endgames', count: 5, label: 'Complete 5 endgame drills' } },
   { id: 'verdant', name: 'Verdant Brass', color: '#a8c090', requirement: { kind: 'wins', count: 1, label: 'Win 1 game' } },
-  { id: 'crimson', name: 'Crimson Alloy', color: '#c96a68', requirement: { kind: 'journey', count: 5, label: 'Clear 5 journey encounters' } }
+  { id: 'crimson', name: 'Crimson Alloy', color: '#c96a68', requirement: { kind: 'journey', count: 5, label: 'Clear 5 journey encounters' } },
+  { id: 'lapis', name: 'Lapis Nocturne', color: '#6f8fd5', requirement: { kind: 'seasonXp', count: 800, label: 'Reach Silver in a season' } },
+  { id: 'rose-gold', name: 'Rose Gold', color: '#d7a29b', requirement: { kind: 'quests', count: 8, label: 'Claim 8 quests' } },
+  { id: 'vault-violet', name: 'Vault Violet', color: '#b49ad9', requirement: { kind: 'level', count: 10, label: 'Reach level 10' } }
 ];
 
 export const BOARDS = [
@@ -29,7 +37,8 @@ export const BOARDS = [
   { id: 'royal', name: 'Royal Walnut', note: 'Warm wood with a champagne edge.', theme: 'royal', requirement: { kind: 'wins', count: 1, label: 'Win 1 game' } },
   { id: 'ember', name: 'Ember Court', note: 'Burnt umber and copper light.', theme: 'ember', requirement: { kind: 'tactics', count: 5, label: 'Solve 5 tactics' } },
   { id: 'frost', name: 'Frost Keep', note: 'Blue slate under a cold sky.', theme: 'frost', requirement: { kind: 'endgames', count: 3, label: 'Complete 3 endgame drills' } },
-  { id: 'celestial', name: 'Celestial Hall', note: 'Indigo tile under a halo of gold.', theme: 'celestial', requirement: { kind: 'bosses', count: 5, label: 'Defeat all 5 journey bosses' } }
+  { id: 'celestial', name: 'Celestial Hall', note: 'Indigo tile under a halo of gold.', theme: 'celestial', requirement: { kind: 'bosses', count: 5, label: 'Defeat the five chapter bosses' } },
+  { id: 'vault', name: 'Vault of Glass', note: 'Black glass and violet light from the sealed chapter.', theme: 'vault', requirement: { kind: 'bosses', count: 7, label: 'Defeat all 7 journey bosses' } }
 ];
 
 export const PRIMARY_COLORS = [
@@ -68,6 +77,9 @@ export function cosmeticProgress(app) {
   const journey = state.journey?.completed || {};
   const cleared = Object.keys(journey).length;
   const bosses = Object.values(journey).filter((entry) => entry?.boss).length;
+  const level = getProgression(app).level;
+  const season = getSeason(app);
+  const quests = Object.keys(state.progress?.claims || {}).length;
   return {
     games: games.length,
     wins,
@@ -75,7 +87,10 @@ export function cosmeticProgress(app) {
     tactics: Number(state.training?.tactics?.solved || 0),
     endgames: Number(state.training?.endgames?.solved || 0),
     journey: cleared,
-    bosses
+    bosses,
+    level,
+    quests,
+    seasonXp: Math.max(season.xp, season.bestXp)
   };
 }
 

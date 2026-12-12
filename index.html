@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="css/stats.css">
   <link rel="stylesheet" href="css/teacher.css">
   <link rel="stylesheet" href="css/obsidian.css">
+  <link rel="stylesheet" href="css/progress.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
@@ -59,6 +60,9 @@
         <a class="nav-link" href="#/stats" data-route="stats">
           <span class="nav-icon" data-icon="chart"></span><span>Statistics</span>
         </a>
+        <a class="nav-link" href="#/progress" data-route="progress">
+          <span class="nav-icon" data-icon="award"></span><span>Progress</span>
+        </a>
         <a class="nav-link" href="#/settings" data-route="settings">
           <span class="nav-icon" data-icon="settings"></span><span>Settings</span>
         </a>
@@ -86,6 +90,10 @@
           <p id="page-subtitle">Your training overview</p>
         </div>
         <div class="topbar-actions">
+          <button class="player-chip" id="player-chip" type="button" title="Open your progress">
+            <img id="player-chip-crest" src="assets/pieces/cburnett/wK.svg" alt="">
+            <span class="player-chip-copy"><strong id="player-chip-name">Guest</strong><small><span id="player-chip-level">Level 1</span><span class="player-chip-sep">·</span><span id="player-chip-title">Student</span></small></span>
+          </button>
           <span class="status-pill" id="engine-status" data-state="loading">
             <span class="status-dot"></span><span id="engine-status-text">Engine starting…</span>
           </span>

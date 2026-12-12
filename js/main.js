@@ -4,16 +4,18 @@ import { initIcons } from './icons.js';
 import { flush } from './storage.js';
 import { initShell, setPage, toast } from './ui.js';
 import { $, $$ } from './utils.js';
+import { getProgression, syncLevel } from './progression.js';
 
 const ROUTES = {
   dashboard: { title: 'Dashboard', subtitle: 'Your training overview', load: () => import('./views/dashboard.js') },
-  journey: { title: 'Journey', subtitle: 'Five regions, five chapters, five boss oaths', load: () => import('./views/journey.js') },
+  journey: { title: 'Journey', subtitle: 'Five chapters, the lost vault and seven boss oaths', load: () => import('./views/journey.js') },
   play: { title: 'Play', subtitle: 'Play chess against Stockfish or a friend', load: () => import('./views/play.js') },
   armory: { title: "King's Armoury", subtitle: 'Turn, dress and equip your king', load: () => import('./views/armory.js') },
   openings: { title: 'Opening explorer', subtitle: 'Study, explore and practise your repertoire', load: () => import('./views/openings.js') },
   train: { title: 'Training', subtitle: 'Tactics, endgames, calculation and blunder drills', load: () => import('./views/train.js') },
   analysis: { title: 'Game analysis', subtitle: 'Review your games move by move', load: () => import('./views/analysis.js') },
   library: { title: 'Chess library', subtitle: 'Lessons, patterns, players and famous games', load: () => import('./views/library.js') },
+  progress: { title: 'Progress', subtitle: 'Levels, quests, achievements and the season', load: () => import('./views/progress.js') },
   stats: { title: 'Statistics', subtitle: 'Your progress and playing strength', load: () => import('./views/stats.js') },
   settings: { title: 'Settings', subtitle: 'Board, pieces, coach and your data', load: () => import('./views/settings.js') }
 };
@@ -84,6 +86,47 @@ function handleRoute() {
   renderRoute(route);
 }
 
+function refreshPlayerChip() {
+  const button = $('#player-chip');
+  if (!button) return;
+  try {
+    const progress = getProgression(app);
+    const name = app.state.profile?.name || 'Guest';
+    const crest = app.state.profile?.crest || 'wK';
+    const set = app.settings?.pieceSet || 'cburnett';
+    const level = progress.level;
+    const title = progress.title?.name || 'Student of the game';
+    $('#player-chip-name').textContent = name;
+    $('#player-chip-level').textContent = `Level ${level}`;
+    $('#player-chip-title').textContent = title;
+    const image = $('#player-chip-crest');
+    if (image) image.src = `assets/pieces/${set}/${crest}.svg`;
+    button.dataset.level = String(level);
+    button.setAttribute('aria-label', `${name}, level ${level}, ${title}. Open progress`);
+  } catch (error) {
+    console.warn('Could not refresh the player chip:', error);
+  }
+}
+
+function celebrateLevel(detail) {
+  if (!detail?.level) return;
+  const title = detail.title?.name || 'New rank';
+  const next = detail.nextTitle?.level ? `Your next title is ${detail.nextTitle.name} at level ${detail.nextTitle.level}.` : 'You have reached the highest title.';
+  app.ui.openModal({
+    title: `Level ${detail.level}`,
+    subtitle: 'A new rank in the academy',
+    body: `<div class="levelup-card">
+      <div class="levelup-ring"><span class="levelup-crown">${icon('crown', { size: 30 })}</span><strong>${detail.level}</strong><small>level</small></div>
+      <p class="eyebrow">New title unlocked</p>
+      <h3>${title}</h3>
+      <p class="small muted" style="max-width:330px;margin:8px auto 0">${next}</p>
+      <a class="btn btn-sm btn-gold" href="#/progress" style="margin-top:16px">See your progress ${icon('arrow-right', { size: 13 })}</a>
+    </div>`,
+    wide: false,
+    actions: [{ label: 'Continue', variant: 'btn-outline' }]
+  });
+}
+
 function updateEngineStatus(status) {
   const pill = $('#engine-status');
   const text = $('#engine-status-text');
@@ -108,6 +151,10 @@ function boot() {
   updateEngineStatus({ state: 'loading', detail: 'Starting Stockfish…' });
   window.addEventListener('engine:status', (event) => updateEngineStatus(event.detail));
   window.addEventListener('hashchange', handleRoute);
+  window.addEventListener('data:changed', refreshPlayerChip);
+  window.addEventListener('progress:levelup', (event) => { refreshPlayerChip(); celebrateLevel(event.detail); });
+  window.addEventListener('profile:changed', refreshPlayerChip);
+  $('#player-chip')?.addEventListener('click', () => { location.hash = '#/progress'; });
   window.addEventListener('beforeunload', () => flush());
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
 
@@ -119,6 +166,8 @@ function boot() {
     }
   });
 
+  refreshPlayerChip();
+  syncLevel(app);
   handleRoute();
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').catch((error) => console.warn('Offline cache unavailable:', error));

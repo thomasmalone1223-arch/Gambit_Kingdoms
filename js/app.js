@@ -4,6 +4,7 @@ import { EngineService } from './engine.js';
 import { setSoundEnabled } from './sound.js';
 import * as ui from './ui.js';
 import { ensureCosmetics } from './cosmetics.js';
+import { ensureProgression, recordActivity, syncLevel } from './progression.js';
 
 export const events = {
   emit(name, detail = null) {
@@ -68,7 +69,14 @@ export function createApp() {
 
     touchActivity(key) {
       recordDailyActivity(state, key);
+      recordActivity(this, key);
+      saveState(state);
       events.emit('data:changed', { area: 'activity' });
+      syncLevel(this);
+    },
+
+    syncProgression() {
+      return syncLevel(this);
     },
 
     exportBackup() {
@@ -113,6 +121,7 @@ export function createApp() {
     }
   };
 
+  ensureProgression(app);
   ensureCosmetics(app);
   setSoundEnabled(state.settings.sound);
   app.applySettings();

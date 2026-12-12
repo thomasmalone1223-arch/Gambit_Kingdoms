@@ -1,6 +1,8 @@
 // Achievements and training milestones. Every check reads real saved progress only.
 import { LEVELS } from './engine.js';
 import { clamp } from './utils.js';
+import { getProgression } from './progression.js';
+import { journeySummary, REGIONS, entryFor } from './journey.js';
 
 const gamesOf = (app) => (Array.isArray(app?.state?.games) ? app.state.games.filter(Boolean) : []);
 
@@ -351,6 +353,123 @@ export const ACHIEVEMENTS = [
       target: 4,
       label: 'Training modes used'
     })
+  }),
+  achievement({
+    id: 'level-five',
+    title: 'Squire of the Board',
+    description: 'Reach player level 5.',
+    category: 'Progress',
+    icon: 'trending',
+    metric: (app) => ({ current: getProgression(app).level, target: 5, label: 'Player level' })
+  }),
+  achievement({
+    id: 'level-ten',
+    title: 'Captain of the Guard',
+    description: 'Reach player level 10.',
+    category: 'Progress',
+    icon: 'crown',
+    metric: (app) => ({ current: getProgression(app).level, target: 10, label: 'Player level' })
+  }),
+  achievement({
+    id: 'level-twenty',
+    title: 'Master of the Court',
+    description: 'Reach player level 20.',
+    category: 'Progress',
+    icon: 'award',
+    metric: (app) => ({ current: getProgression(app).level, target: 20, label: 'Player level' })
+  }),
+  achievement({
+    id: 'quest-first',
+    title: 'A crown earned',
+    description: 'Claim your first daily or weekly quest reward.',
+    category: 'Progress',
+    icon: 'check-circle',
+    metric: (app) => ({ current: Object.keys(app?.state?.progress?.claims || {}).length, target: 1, label: 'Quest rewards claimed' })
+  }),
+  achievement({
+    id: 'quests-ten',
+    title: 'The habit holds',
+    description: 'Claim ten quest rewards.',
+    category: 'Progress',
+    icon: 'calendar',
+    metric: (app) => ({ current: Object.keys(app?.state?.progress?.claims || {}).length, target: 10, label: 'Quest rewards claimed' })
+  }),
+  achievement({
+    id: 'season-silver',
+    title: 'Silver season',
+    description: 'Reach Silver in a monthly practice season.',
+    category: 'Progress',
+    icon: 'sparkles',
+    metric: (app) => ({ current: getProgression(app).season.bestXp, target: 800, label: 'Best season XP' })
+  }),
+  achievement({
+    id: 'season-gold',
+    title: 'Gold season',
+    description: 'Reach Gold in a monthly practice season.',
+    category: 'Progress',
+    icon: 'trophy',
+    metric: (app) => ({ current: getProgression(app).season.bestXp, target: 1500, label: 'Best season XP' })
+  }),
+  achievement({
+    id: 'guided-first',
+    title: 'Learn by doing',
+    description: 'Finish your first guided lesson on the board.',
+    category: 'Study',
+    icon: 'compass',
+    metric: (app) => ({ current: Object.keys(app?.state?.study?.guided || {}).length, target: 1, label: 'Guided lessons finished' })
+  }),
+  achievement({
+    id: 'guided-six',
+    title: 'The guided path',
+    description: 'Finish all five guided lessons.',
+    category: 'Study',
+    icon: 'book-open',
+    metric: (app) => ({ current: Object.keys(app?.state?.study?.guided || {}).length, target: 5, label: 'Guided lessons finished' })
+  }),
+  achievement({
+    id: 'seven-streak',
+    title: 'Seven days at the board',
+    description: 'Train on seven days in a row.',
+    category: 'Consistency',
+    icon: 'calendar',
+    metric: (app) => ({
+      current: Math.max(Number(app?.state?.stats?.streak?.current) || 0, Number(app?.state?.stats?.streak?.best) || 0),
+      target: 7,
+      label: 'Best training streak (days)'
+    })
+  }),
+  achievement({
+    id: 'accuracy-ninety',
+    title: 'Clean sheet',
+    description: 'Score at least 90% accuracy in an analysed game of 20+ moves.',
+    category: 'Study',
+    icon: 'crosshair',
+    metric: (app) => {
+      const best = analysedGames(app)
+        .filter((game) => movesOf(game) >= 20)
+        .reduce((value, game) => Math.max(value, accuracyOf(game) || 0), 0);
+      return { current: Math.round(best * 10) / 10, target: 90, label: 'Best accuracy (20+ move game)' };
+    }
+  }),
+  achievement({
+    id: 'vault-clear',
+    title: 'The sealed chapter',
+    description: 'Defeat both bosses in the Obsidian Vault.',
+    category: 'Journey',
+    icon: 'shield',
+    metric: (app) => {
+      const vault = REGIONS.find((region) => region.id === 'obsidian-vault');
+      const bosses = vault?.missions.filter((mission) => mission.kind === 'boss') || [];
+      return { current: bosses.filter((mission) => entryFor(app, mission.id)).length, target: bosses.length || 2, label: 'Vault bosses defeated' };
+    }
+  }),
+  achievement({
+    id: 'all-stars',
+    title: 'Every star',
+    description: 'Earn 45 journey stars across the campaign.',
+    category: 'Journey',
+    icon: 'star',
+    metric: (app) => ({ current: journeySummary(app).stars, target: 45, label: 'Journey stars earned' })
   })
 ];
 

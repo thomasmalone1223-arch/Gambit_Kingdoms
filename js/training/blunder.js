@@ -116,7 +116,6 @@ export function createBlunderTrainer(root, app, { onProgress } = {}) {
     record.lastAt = new Date().toISOString();
     bucket.byId[item.id] = record;
     app.save();
-    app.touchActivity('blunders');
     onProgress?.();
     renderProgress();
   }
@@ -195,6 +194,7 @@ export function createBlunderTrainer(root, app, { onProgress } = {}) {
     ensureAttempt();
     answered = true;
     selected = value;
+    app.touchActivity('blunders');
     const isCorrect = item.type === 'square' ? value === item.answerSquare : value === item.correctUci;
     correct = isCorrect;
     if (isCorrect) {

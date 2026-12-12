@@ -677,6 +677,7 @@ export function recordGame(app, record) {
   state.stats.totals.minutes = Math.round(sum(state.games, (game) => number(game.durationMs)) / 60000);
 
   recordDailyActivity(state, 'game');
+  if (clean.result === 'win') recordDailyActivity(state, 'win');
 
   const estimate = getStrengthEstimate(app);
   if (estimate.value !== null) {
@@ -695,6 +696,7 @@ export function recordGame(app, record) {
 
   const newAchievements = evaluateAchievements(app);
   app.save?.({ immediate: true });
+  app.syncProgression?.();
   app.events?.emit?.('game:recorded', { game: clean, estimate });
   return { newAchievements, estimate, game: clean };
 }
@@ -708,6 +710,7 @@ export function updateGame(app, gameId, patch) {
   const updated = app.state.games[index];
   if (updated.analysis?.complete) evaluateAchievements(app);
   app.save?.({ immediate: true });
+  app.syncProgression?.();
   app.events?.emit?.('game:updated', { game: updated });
   return updated;
 }

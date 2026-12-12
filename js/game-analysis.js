@@ -971,8 +971,14 @@ export function saveAnalysis(app, gameId, report) {
   if (!gameId) return false;
   const game = app.state.games.find((item) => item.id === gameId);
   if (!game) return false;
+  const firstAnalysis = !game.analysis;
   game.analysis = compactReport(report);
   if (report.opening && !game.opening) game.opening = report.opening;
-  app.save();
+  if (firstAnalysis) {
+    app.touchActivity?.('analysis');
+    app.syncProgression?.();
+    app.events?.emit?.('game:analysed', { game });
+  }
+  app.save({ immediate: true });
   return true;
 }

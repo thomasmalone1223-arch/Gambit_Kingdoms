@@ -2,6 +2,9 @@
 import { computeStats, getStrengthEstimate } from '../stats.js';
 import { evaluateAchievements } from '../achievements.js';
 import { ACHIEVEMENTS } from '../achievements.js';
+import { getProgression } from '../progression.js';
+import { getQuestSummary } from '../quests.js';
+import { getStudyPlan } from '../recommendations.js';
 import { icon } from '../icons.js';
 import { escapeHtml, fmtNumber, fmtPercent, fmtDuration, fmtDate, timeAgo } from '../utils.js';
 import { emptyState } from '../ui.js';
@@ -19,14 +22,25 @@ export default {
     const recent = (app.state.games || []).slice(0, 5);
     const goal = recommendedAction(stats);
     const unlocked = ACHIEVEMENTS.filter((item) => app.state.achievements?.[item.id]);
-    const progress = objectiveProgress(app, stats);
+    const progression = getProgression(app);
+    const quests = getQuestSummary(app);
+    const studyPlan = getStudyPlan(app);
+    const planFocus = studyPlan.items[0];
+    const focus = planFocus ? {
+      tag: planFocus.label,
+      title: planFocus.title,
+      text: planFocus.text,
+      href: planFocus.href,
+      cta: planFocus.cta,
+      primary: true
+    } : goal;
 
     root.innerHTML = `
       <section class="hero">
         <div class="hero-copy">
           <span class="eyebrow">${icon('crown', { size: 13 })} The Royal Obsidian edition</span>
           <h2>Enter the court.<br><em>Earn the crown.</em></h2>
-          <p>Travel five regions and face five boss oaths. Play Stockfish on a living 3D board, then dress your king from a collection you earn with real results.</p>
+          <p>Travel six regions and face seven boss oaths. Play Stockfish on a living 3D board, then dress your king from a collection you earn with real results.</p>
           <div class="hero-actions">
             <a class="btn btn-primary btn-lg" href="#/journey">${icon('map', { size: 16 })} Enter the Journey</a>
             <a class="btn btn-outline btn-lg" href="#/play">${icon('play', { size: 16 })} Play a game</a>
@@ -40,6 +54,25 @@ export default {
         </div>
         <div class="hero-board" aria-hidden="true">
           ${heroBoardMarkup(app)}
+        </div>
+      </section>
+
+      <section class="card dash-progress-card mt-2">
+        <div class="dash-level-main">
+          <span class="dash-level-badge"><small>Level</small><strong>${progression.level}</strong></span>
+          <div class="dash-level-copy">
+            <div class="row-between" style="gap:10px">
+              <strong>${escapeHtml(progression.title.name)}</strong>
+              <span class="tiny faint">${fmtNumber(progression.xp)} XP</span>
+            </div>
+            <div class="xp-track"><span style="width:${progression.percent}%"></span></div>
+            <small>${progression.remaining ? `${fmtNumber(progression.remaining)} XP to level ${progression.level + 1}` : 'Top level reached'}${progression.nextTitle ? ` · next title: ${escapeHtml(progression.nextTitle.name)}` : ''}</small>
+          </div>
+        </div>
+        <div class="dash-level-side">
+          <a href="#/progress">${icon('sparkles', { size: 14 })}<span><strong>${escapeHtml(progression.season.tier.name)}</strong> season · ${fmtNumber(progression.season.xp)} XP</span></a>
+          <a href="#/progress">${icon('calendar', { size: 14 })}<span><strong>${quests.dailyDone}/${quests.dailyTotal}</strong> daily quests claimed</span></a>
+          <a href="#/progress" class="dash-profile-link">${icon('crown', { size: 14 })}<span>Profile &amp; season track</span>${icon('arrow-right', { size: 12 })}</a>
         </div>
       </section>
 
@@ -96,32 +129,33 @@ export default {
           <section class="card pad">
             <div class="row-between" style="margin-bottom:6px">
               <span class="eyebrow">${icon('compass', { size: 12 })} Recommended now</span>
-              <span class="badge badge-outline">${goal.tag}</span>
+              <span class="badge badge-outline">${focus.tag}</span>
             </div>
-            <h3 style="font-size:17px;margin-top:8px">${goal.title}</h3>
-            <p class="small muted" style="margin-top:6px;line-height:1.6">${goal.text}</p>
-            <a class="btn btn-sm ${goal.primary ? 'btn-primary' : 'btn-outline'} mt-2" href="${goal.href}">${goal.cta} ${icon('arrow-right', { size: 13 })}</a>
+            <h3 style="font-size:17px;margin-top:8px">${focus.title}</h3>
+            <p class="small muted" style="margin-top:6px;line-height:1.6">${focus.text}</p>
+            <a class="btn btn-sm ${focus.primary ? 'btn-primary' : 'btn-outline'} mt-2" href="${focus.href}">${focus.cta} ${icon('arrow-right', { size: 13 })}</a>
           </section>
 
           <section class="card pad">
             <div class="row-between" style="margin-bottom:8px">
-              <h3 style="font-size:14px">${icon('check-circle', { size: 15 })} Today</h3>
-              <span class="tiny faint">${progress.done}/${progress.total} done</span>
+              <h3 style="font-size:14px">${icon('calendar', { size: 15 })} Today’s quests</h3>
+              <a href="#/progress" class="link tiny">${quests.dailyDone}/${quests.dailyTotal} claimed</a>
             </div>
-            <div class="progress thin mb-2"><span style="width:${progress.percent}%"></span></div>
+            <div class="progress thin mb-2"><span style="width:${quests.dailyPercent}%"></span></div>
             <div class="today-card">
-              ${progress.items.map((item) => `<div class="today-row">
-                <span class="tick ${item.done ? 'done' : ''}">${item.done ? icon('check', { size: 12 }) : icon('circle', { size: 10 })}</span>
-                <div><strong>${item.label}</strong><small>${item.detail}</small></div>
-                <a class="btn btn-sm btn-ghost" href="${item.href}">${item.done ? 'Again' : 'Do it'}</a>
-              </div>`).join('')}
+              ${quests.daily.map((quest) => `<a class="today-row" href="${quest.href}">
+                <span class="tick ${quest.done ? 'done' : ''}">${quest.done ? icon('check', { size: 12 }) : icon(quest.icon, { size: 12 })}</span>
+                <div><strong>${escapeHtml(quest.title)}</strong><small>${quest.current}/${quest.target} · +${quest.xp} XP${quest.claimed ? ' · claimed' : ''}</small></div>
+                <span class="quest-dash-state ${quest.claimed ? 'claimed' : quest.done ? 'ready' : ''}">${quest.claimed ? 'Claimed' : quest.done ? 'Ready' : 'Open'}</span>
+              </a>`).join('')}
             </div>
+            <p class="tiny faint" style="margin-top:9px">${quests.resets.daily} · <a class="link" href="#/progress">See all quests</a></p>
           </section>
 
           <section class="card pad">
             <div class="row-between" style="margin-bottom:10px">
               <h3 style="font-size:14px">${icon('award', { size: 15 })} Milestones</h3>
-              <a href="#/stats" class="link tiny">View all</a>
+              <a href="#/progress" class="link tiny">View all</a>
             </div>
             ${unlocked.length ? `<div class="stack" style="gap:10px">
               ${unlocked.slice(-3).reverse().map((item) => `<div class="lesson-strip">
@@ -300,15 +334,3 @@ function recommendedAction(stats) {
   };
 }
 
-function objectiveProgress(app, stats) {
-  const today = new Date().toISOString().slice(0, 10);
-  const daily = app.state.training?.daily?.date === today ? app.state.training.daily.items || {} : {};
-  const items = [
-    { key: 'game', label: 'Play one game', detail: 'A finished game is saved to your statistics.', href: '#/play', done: Number(daily.game || 0) > 0 },
-    { key: 'tactics', label: 'Solve five tactics', detail: `${Math.min(5, daily.tactics || 0)}/5 answered today`, href: '#/train', done: Number(daily.tactics || 0) >= 5 },
-    { key: 'endgames', label: 'Practise an endgame', detail: 'One drill builds real technique.', href: '#/train', done: Number(daily.endgames || 0) > 0 },
-    { key: 'openings', label: 'Run an opening line', detail: 'Recall one line from your repertoire.', href: '#/openings', done: Number(daily.openings || 0) > 0 }
-  ];
-  const done = items.filter((item) => item.done).length;
-  return { items, done, total: items.length, percent: (done / items.length) * 100 };
-}

@@ -126,7 +126,6 @@ export function createTacticsTrainer(root, app, { onProgress } = {}) {
     record.lastAt = new Date().toISOString();
     bucket.byId[puzzle.id] = record;
     app.save();
-    app.touchActivity('tactics');
     onProgress?.();
     renderProgress();
   }

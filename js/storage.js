@@ -5,9 +5,9 @@ const emptyTrainingBucket = () => ({ attempts: 0, solved: 0, byId: {}, points: 0
 
 export function defaultState() {
   return {
-    version: 1,
+    version: 2,
     createdAt: new Date().toISOString(),
-    profile: { name: 'Guest', title: 'Student of the game' },
+    profile: { name: 'Guest', title: 'Student of the game', titleId: 'student', crest: 'wK' },
     settings: {
       boardTheme: 'wood',
       pieceSet: 'cburnett',
@@ -51,10 +51,18 @@ export function defaultState() {
       streak: { current: 0, best: 0, lastDay: null },
       totals: { moves: 0, minutes: 0, puzzles: 0, drills: 0 }
     },
-    playSetup: { level: 'casual', color: 'white', mode: 'ai' },
+    playSetup: { level: 'casual', color: 'white', mode: 'ai', timeControl: 'none' },
     pendingJourney: null,
     lastGameId: null,
-    study: { read: [], favouriteOpenings: [] }
+    study: { read: [], readEver: [], favouriteOpenings: [], guided: {} },
+    progress: {
+      claims: {},
+      activity: {},
+      seenLevel: null,
+      bestSeasonXp: 0,
+      seasonHistory: []
+    },
+    season: null
   };
 }
 

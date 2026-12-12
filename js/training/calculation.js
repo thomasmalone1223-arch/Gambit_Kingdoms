@@ -120,7 +120,6 @@ export function createCalculationTrainer(root, app, { onProgress } = {}) {
     record.lastAt = new Date().toISOString();
     bucket.byId[item.id] = record;
     app.save();
-    app.touchActivity('calculation');
     onProgress?.();
     renderProgress();
   }

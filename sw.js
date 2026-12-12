@@ -1,6 +1,6 @@
 // Offline cache for GAMBIT Chess Academy.
 // The app shell, chess library, engine, pieces and opening data are cached after first load.
-const VERSION = 'cta-v1.4.7';
+const VERSION = 'cta-v1.5.0';
 const SHELL = [
   './',
   './index.html',
@@ -14,6 +14,7 @@ const SHELL = [
   './css/stats.css',
   './css/teacher.css',
   './css/obsidian.css',
+  './css/progress.css',
   './vendor/chess.js',
   './vendor/three.module.min.js',
   './js/main.js',
@@ -31,6 +32,10 @@ const SHELL = [
   './js/stats.js',
   './js/achievements.js',
   './js/game-analysis.js',
+  './js/progression.js',
+  './js/quests.js',
+  './js/recommendations.js',
+  './js/guided-lessons.js',
   './js/openings.js',
   './js/training/tactics.js',
   './js/training/endgames.js',
@@ -45,6 +50,7 @@ const SHELL = [
   './js/views/stats.js',
   './js/views/settings.js',
   './js/views/journey.js',
+  './js/views/progress.js',
   './js/views/armory.js',
   './js/cinematic.js',
   './js/cosmetics.js',

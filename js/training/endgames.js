@@ -129,7 +129,6 @@ export function createEndgameTrainer(root, app, { onProgress } = {}) {
     record.lastAt = new Date().toISOString();
     bucket.byId[drill.id] = record;
     app.save();
-    app.touchActivity('endgames');
     onProgress?.();
     renderProgress();
   }

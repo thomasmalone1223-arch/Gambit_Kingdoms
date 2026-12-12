@@ -2,6 +2,7 @@
 import { computeStats } from '../stats.js';
 import { achievementProgress, evaluateAchievements } from '../achievements.js';
 import { resetState, saveState } from '../storage.js';
+import { getProgression } from '../progression.js';
 import { icon } from '../icons.js';
 import { escapeHtml, fmtDate, fmtDuration } from '../utils.js';
 
@@ -84,6 +85,47 @@ function heroMarkup(stats, isNew) {
     ${icon('info', { size: 15 })}
     <p><strong>How the estimate works.</strong> ${esc(estimate.method)}</p>
   </div>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* Progression and XP sources                                          */
+/* ------------------------------------------------------------------ */
+
+function progressionSection(progression, app) {
+  const guided = Object.keys(app.state.study?.guided || {}).length;
+  const sources = [
+    ['Games', progression.breakdown.games, 'swords'],
+    ['Training', progression.breakdown.training, 'target'],
+    ['Journey', progression.breakdown.journey, 'map'],
+    ['Study', progression.breakdown.study, 'book-open'],
+    ['Quests', progression.breakdown.quests, 'calendar'],
+    ['Milestones', progression.breakdown.achievements, 'award']
+  ];
+  const max = Math.max(1, ...sources.map(([, value]) => value));
+  return `<section class="stats-progress card">
+    <div class="stats-level-block">
+      <span class="dash-level-badge"><small>Level</small><strong>${progression.level}</strong></span>
+      <div class="stats-level-copy">
+        <span class="stats-kpi-label">Player level</span>
+        <strong>${esc(progression.title.name)}</strong>
+        <div class="xp-track"><span style="width:${progression.percent}%"></span></div>
+        <small>${num(progression.xp)} XP total · ${progression.remaining ? `${num(progression.remaining)} XP to level ${progression.level + 1}` : 'maximum level'}</small>
+      </div>
+    </div>
+    <div class="stats-season-block">
+      <span class="stats-kpi-label">This season</span>
+      <strong>${esc(progression.season.tier.name)} <span class="stats-season-tier">tier</span></strong>
+      <div class="progress thin"><span style="width:${progression.season.percent}%"></span></div>
+      <small>${num(progression.season.xp)} season XP · ${progression.season.daysLeft} day${progression.season.daysLeft === 1 ? '' : 's'} left</small>
+    </div>
+    <div class="stats-xp-sources">
+      <span class="stats-kpi-label">Where your XP came from</span>
+      <div class="stats-xp-grid">
+        ${sources.map(([label, value, iconName]) => `<div class="stats-xp-source"><span>${icon(iconName, { size: 12 })} ${label}</span><div class="stats-xp-bar"><i style="width:${(value / max) * 100}%"></i></div><strong>${num(value)}</strong></div>`).join('')}
+      </div>
+    </div>
+    <div class="stats-study-count"><span>${guided}</span><small>guided lesson${guided === 1 ? '' : 's'} complete</small></div>
+  </section>`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -533,6 +575,7 @@ function renderStats(root, app) {
   const newly = evaluateAchievements(app);
   const stats = computeStats(app);
   const achievements = achievementProgress(app);
+  const progression = getProgression(app);
   const isNew = stats.games.total === 0 && stats.training.totalAttempts === 0 && stats.achievements.unlocked === 0;
 
   const main = isNew
@@ -553,6 +596,7 @@ function renderStats(root, app) {
 
   root.innerHTML = `<div class="stats-page">
     ${heroMarkup(stats, isNew)}
+    ${progressionSection(progression, app)}
     ${isNew ? '' : kpiMarkup(stats)}
     ${main}
     ${achievementsSection(achievements, newly)}

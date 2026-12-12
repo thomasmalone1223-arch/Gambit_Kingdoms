@@ -1,6 +1,6 @@
 # GAMBIT Chess Academy
 
-**Version 1.00.** A premium, local-first chess campaign. Play Stockfish on a 3D Royal Obsidian board, travel five regions, earn regalia for your king and train with an honest engine-backed coach. No accounts, no build step and no invented ratings.
+**Version 1.00.** A premium, local-first chess campaign. Play Stockfish on a 3D Royal Obsidian board, travel six regions, build a real player level through quests and lessons, earn regalia for your king and train with an honest engine-backed coach. No accounts, no build step and no invented ratings.
 
 The original GAMBIT work is free to use and share in public with clear credit. Do not copy or spread it without credit. Third-party components keep their own terms, including the GPL engine and the non-commercial Staunty artwork. See [LICENSE](LICENSE) and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
@@ -16,12 +16,15 @@ Open <http://localhost:3000>. Node.js 18 or newer is enough. The Stockfish WASM 
 
 - **Royal Obsidian 3D board** — procedural Three.js pieces with obsidian, ivory and metallic materials, raised tiles, real shadows, move and capture motion, selection rings, legal-move markers, check glow and captured-piece flashes. The DOM board still handles every rule, drag, promotion and arrow-key navigation: focus the board, move with the arrow keys and press Enter or Space to select and move. Turn it off with the 3D button or use the 2D board any time.
 - **The King's Armoury** — a rotatable 3D king studio. Equip crowns, finishes, metals, board skins and piece colours. Every item unlocks from progress already saved in the browser: games, wins, tactics, endgames, analyses or journey bosses. Items save locally and appear on the 3D board.
-- **The Journey** — five regions, twenty encounters and five bosses. Each boss has a real oath checked against the move history and final position: keep the king home, keep the queen, win within a move limit, avoid castling, or promote a pawn. Progress, star ranks and chapter locks are saved.
+- **The Journey** — five main chapters, a sealed sixth chapter and seven bosses across 24 encounters. Each boss has a real oath checked against the move history and final position: keep the king home, keep the queen, win within a move limit, avoid castling, promote a pawn, finish with a material edge or capture the enemy queen. Progress, star ranks and chapter locks are saved.
+- **Progress hub** — levels and titles derived from saved activity, daily and weekly quests with claimable XP, a monthly season with seven tiers and history, an achievement collection, a local profile and personal records. Nothing is bought and no XP is invented.
+- **Guided lessons** — five interactive board lessons. You must find the move; the board plays the reply and explains the idea. Hints, restarts and saved completion are included.
+- **Real clocks and captures** — untimed, 5+3, 10+0 and 15+10 games; a real time forfeit, captured material beside each player and a coach match report after the game. Timed games do not allow takebacks.
 - **Checkmate cinematic** — a short, skippable finish after a real checkmate. It can be disabled, and it never changes the result or the saved game.
 - **Visual identity** — charcoal, ivory, champagne gold and restrained light. New typography, atmosphere, panels, buttons, empty states and mobile layouts across every existing page.
 - **Controls** — 3D quality (Low, Medium, High), reduced effects, cinematic toggle, reduced motion support, lazy 3D loading and automatic 2D fallback when WebGL is missing.
 
-All original training systems are preserved: ten Stockfish strengths, two-player games, 3,865 opening lines, a real coach, 90 library lessons, tactics, endgames, calculation, blunder drills, game analysis, statistics, achievements and local backups. The shell, copy and routes were restyled for this edition.
+All original training systems are preserved: ten Stockfish strengths, two-player games, 3,865 opening lines, a real coach, 90 library lessons, five guided lessons, tactics, endgames, calculation, blunder drills, game analysis, statistics, achievements and local backups. The shell, copy and routes were restyled for this edition.
 
 ## Honest limits
 
@@ -30,6 +33,7 @@ All original training systems are preserved: ten Stockfish strengths, two-player
 - Stockfish strength targets are approximate. Engine scores are never presented as human ratings.
 - Analysis accuracy needs the engine. Without it, a report is marked incomplete instead of filled with invented numbers.
 - Offline caching starts after the first visit on the local server.
+- There is no hosted backend in this build. Optional cloud saves, online multiplayer, friends, global leaderboards and cross-device seasons are not implemented. Progress, profiles, quests, seasons and records are local to this browser. Portable saves are available through Settings → Export backup.
 
 ## Licence and credit
 
@@ -76,4 +80,4 @@ npm run check
 node scripts/verify-training.mjs
 ```
 
-These validate the data and legal lines. Browser checks were run with Playwright at 1440 × 900, 1024 px, 432 px and 390 px.
+These validate the data and legal lines. Browser checks were run with Playwright at 1440 × 900 and 390 × 844 on the dashboard, Progress, Journey, Library, Play and Stats pages.
